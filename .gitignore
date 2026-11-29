@@ -13,6 +13,7 @@
 
 # testing
 /coverage
+/scripts/test-sifresi-auth-hesaplari.txt
 
 # next.js
 /.next/
