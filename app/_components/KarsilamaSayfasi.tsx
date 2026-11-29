@@ -37,7 +37,11 @@ export default function KarsilamaSayfasi({ bunnyLibraryId = "707975", bunnyPullZ
       <main><CognitiHakkinda sosyalLinkler={sosyalLinkler} /></main>
       <CognitiIsSurecleri />
       <CognitiSunduklari bunnyLibraryId={bunnyLibraryId} bunnyPullZone={bunnyPullZone} />
-      <GirisAltBilgileri gorunum={
+      <GirisAltBilgileri sirket={{
+        ad: "MERKÜR ELEKTRONİK TİCARET HİZMETLERİ ANONİM ŞİRKETİ",
+        adres: "Adres: QUICK TOWER No:8-10D Ataşehir - İstanbul",
+        eposta: "destek@cogniti.net",
+      }} gorunum={
         <div className={styles.appearance}><span>Görünüm</span>
           <div className={`${switchStyles.secici} ${styles.themeSwitch}`}>
             <button type="button" role="switch" aria-label="Mavi ve yeşil görünüm arasında geçiş yap" aria-checked={tema === "mavi"} className={switchStyles[tema]} onClick={() => temaDegistir(tema === "mavi" ? "yesil" : "mavi")}>

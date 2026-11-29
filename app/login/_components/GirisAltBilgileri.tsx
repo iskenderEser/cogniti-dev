@@ -3,17 +3,23 @@
 import type { ReactNode } from "react";
 import styles from "../login.module.css";
 import { Dialog } from "radix-ui";
-import { YASAL_METINLER } from "./yasalMetinler";
+import { YASAL_METINLER, yasalMetinleriOlustur } from "./yasalMetinler";
 
 const BAGLANTI_SINIFI =
   "rounded-sm text-center underline-offset-4 hover:text-[var(--tema-yerel-giris-yardimci-metin-01)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--tema-yerel-giris-odak-01)]";
 
-export default function GirisAltBilgileri({ gorunum }: { gorunum?: ReactNode }) {
+export default function GirisAltBilgileri({ gorunum, sirket }: {
+  gorunum?: ReactNode;
+  sirket?: { ad: string; adres: string; eposta?: string };
+}) {
+  const eposta = sirket?.eposta ?? "info@mill.tr";
+  const yasalMetinler = sirket ? yasalMetinleriOlustur(sirket.ad) : YASAL_METINLER;
+
   return (
     <footer className={styles.footer}>
       <section aria-label="Sözleşmeler ve şirket bilgileri" className={styles.footerRow}>
           <ul aria-label="Sözleşmeler" className={styles.legalLinks}>
-            {YASAL_METINLER.map((metin) => (
+            {yasalMetinler.map((metin) => (
               <li key={metin.baslik}>
                 <Dialog.Root>
                   <Dialog.Trigger asChild>
@@ -68,19 +74,19 @@ export default function GirisAltBilgileri({ gorunum }: { gorunum?: ReactNode }) 
           </ul>
 
           <address aria-label="Şirket iletişim bilgileri" className={styles.contactLinks}>
-            <a
+            {sirket ? <span>{sirket.ad}</span> : <a
               href="https://www.mill.tr"
               target="_blank"
               rel="noreferrer"
               className={BAGLANTI_SINIFI}
             >
               Mill Danışmanlık
-            </a>
+            </a>}
             <p className="m-0">
-              <span className="block whitespace-nowrap">Göktürk / İstanbul</span>
+              {sirket ? sirket.adres : <span className="block whitespace-nowrap">Göktürk / İstanbul</span>}
             </p>
-            <a href="mailto:info@mill.tr" className={BAGLANTI_SINIFI}>
-              info@mill.tr
+            <a href={`mailto:${eposta}`} className={BAGLANTI_SINIFI}>
+              {eposta}
             </a>
             <a href="tel:+905324333145" className={`${BAGLANTI_SINIFI} whitespace-nowrap`}>
               0532 433 3145

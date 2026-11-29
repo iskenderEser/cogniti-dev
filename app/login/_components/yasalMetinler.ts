@@ -8,14 +8,17 @@ export interface YasalMetin {
   bolumler: readonly YasalMetinBolumu[];
 }
 
-export const YASAL_METINLER: readonly YasalMetin[] = [
+const MILL_SIRKET_ADI = "Mill Danışmanlık Organizasyon ve Eğitim Hizmetleri Limited Şirketi";
+const CEREZ_KULLANIMI = "kullanıcı oturumunun açılması, hesabın güvenli biçimde kullanılması ve kullanıcının seçtiği tercihlerin hatırlanması amacıyla zorunlu çerezler ve tarayıcı kayıtları kullanır.";
+
+export const yasalMetinleriOlustur = (sirketAdi?: string): readonly YasalMetin[] => [
   {
     baslik: "Cogniti Platform Kullanım Koşulları",
     bolumler: [
       {
         baslik: "1. Taraflar ve kapsam",
         paragraflar: [
-          "Cogniti, Mill Danışmanlık Organizasyon ve Eğitim Hizmetleri Limited Şirketi (“Şirket”) tarafından işletilen dijital bir eğitim, yayın ve işlem platformudur.",
+          `Cogniti, ${sirketAdi ?? MILL_SIRKET_ADI} (“Şirket”) tarafından işletilen dijital bir eğitim, yayın ve işlem platformudur.`,
           "Bu koşullar, Cogniti’ye erişen bütün kullanıcılar için geçerlidir. Cogniti’yi kullanan kişiler bu koşullara uygun hareket etmekle yükümlüdür.",
           "Cogniti’ye erişim, kullanıcının görevi, mesleki konumu veya ilgili Firma ya da eczaneyle ilişkisi kapsamında oluşturulan kişisel hesap üzerinden sağlanır. Hesabın bulunması, kullanıcı ile Şirket arasında ücretli bir hizmet veya satış ilişkisi kurulduğu anlamına gelmez.",
         ],
@@ -87,7 +90,9 @@ export const YASAL_METINLER: readonly YasalMetin[] = [
       {
         baslik: "1. Veri sorumlusu",
         paragraflar: [
-          "Cogniti kapsamında işlenen kişisel veriler bakımından veri sorumlusu, Mill Danışmanlık Organizasyon ve Eğitim Hizmetleri Limited Şirketidir (“Şirket”).",
+          sirketAdi
+            ? `${sirketAdi} (“Şirket”), Cogniti kapsamında işlenen kişisel verilerin veri sorumlusudur.`
+            : `Cogniti kapsamında işlenen kişisel veriler bakımından veri sorumlusu, ${MILL_SIRKET_ADI}dir (“Şirket”).`,
           "Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu’nun (“KVKK”) 10. maddesi uyarınca hazırlanmıştır.",
         ],
       },
@@ -150,7 +155,7 @@ export const YASAL_METINLER: readonly YasalMetin[] = [
     bolumler: [
       {
         paragraflar: [
-          "Cogniti; kullanıcı oturumunun açılması, hesabın güvenli biçimde kullanılması ve kullanıcının seçtiği tercihlerin hatırlanması amacıyla zorunlu çerezler ve tarayıcı kayıtları kullanır.",
+          `${sirketAdi ? `${sirketAdi}, Cogniti’de` : "Cogniti;"} ${CEREZ_KULLANIMI}`,
           "Bu kayıtlar oturum süresince veya ilgili işlev için gerekli olduğu süre boyunca saklanır. Kullanıcı, tarayıcı ayarları üzerinden bu kayıtları silebilir veya engelleyebilir. Zorunlu kayıtların engellenmesi hâlinde Cogniti’ye giriş yapılamayabilir veya bazı işlevler çalışmayabilir.",
           "Cogniti’de reklam, pazarlama veya kullanıcıyı başka internet sitelerinde takip etme amacıyla çerez kullanılmaz. Tarayıcı bildirimleri yalnızca kullanıcının ayrıca izin vermesi hâlinde etkinleştirilir.",
           "Cogniti’nin ileride zorunlu olmayan çerezler kullanmaya başlaması hâlinde bu politika güncellenir ve gerekli durumlarda kullanıcıdan önceden tercih alınır.",
@@ -159,3 +164,5 @@ export const YASAL_METINLER: readonly YasalMetin[] = [
     ],
   },
 ] as const;
+
+export const YASAL_METINLER = yasalMetinleriOlustur();
