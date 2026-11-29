@@ -4,76 +4,33 @@ import { useState } from "react";
 import { Dialog } from "radix-ui";
 import { ChevronLeft, ChevronRight, Play, X } from "lucide-react";
 
-interface TanitimVideosu {
+export interface TanitimVideosu {
   id: string;
   odak: string;
   baslik: string;
   altBaslik: string;
   sure: string;
   guid: string;
+  oynatmaAdresi: string;
 }
 
-// Dördüncü kural gereği yalnızca ham Bunny Video GUID'si saklanır; oynatma adresi çalışma anında üretilir.
-const SUNDUKLARI_VIDEOLAR: readonly TanitimVideosu[] = [
-  {
-    id: "firmalar",
-    odak: "FİRMALAR İÇİN",
-    baslik: "Firmalar",
-    altBaslik: "E-Tanıtım ve E-Öğrenme Platformu",
-    sure: "52 sn",
-    guid: "52298a97-b214-4533-b291-058a7fd8e903",
-  },
-  {
-    id: "temsilciler",
-    odak: "TEMSİLCİLER İÇİN",
-    baslik: "Temsilciler",
-    altBaslik: "Temsilcilerin asistanı",
-    sure: "50 sn",
-    guid: "c7f9c249-8f50-4119-b67d-f6f863450d86",
-  },
-  {
-    id: "eczaneler",
-    odak: "ECZANELER İÇİN",
-    baslik: "Eczaneler",
-    altBaslik: "Kurumsal bilginin adresi",
-    sure: "45 sn",
-    guid: "eeebd5bc-396b-4564-8c95-f08362eb555d",
-  },
-  {
-    id: "danisanlar",
-    odak: "DANIŞANLAR İÇİN",
-    baslik: "Danışanlar",
-    altBaslik: "Güvenilir bilginin kapısı",
-    sure: "41 sn",
-    guid: "df1460ad-e0af-4ba4-be39-c3e160ad1a60",
-  },
-  {
-    id: "partnerler",
-    odak: "İŞ PARTNERLERİ İÇİN",
-    baslik: "İş Partnerleri",
-    altBaslik: "Uzmanlık platformu",
-    sure: "40 sn",
-    guid: "960c3253-7c9e-42bc-926f-156a5ee80ae0",
-  },
-];
-
 interface Props {
-  bunnyLibraryId: string;
+  videolar: readonly TanitimVideosu[];
   bunnyPullZone?: string;
 }
 
-export default function CognitiSunduklari({ bunnyLibraryId, bunnyPullZone }: Props) {
+export default function CognitiSunduklari({ videolar, bunnyPullZone }: Props) {
   const [seciliVideo, setSeciliVideo] = useState<TanitimVideosu | null>(null);
   const [hataliKapaklar, setHataliKapaklar] = useState<Record<string, boolean>>({});
 
   const seciliIndex = seciliVideo
-    ? SUNDUKLARI_VIDEOLAR.findIndex((v) => v.id === seciliVideo.id)
+    ? videolar.findIndex((v) => v.id === seciliVideo.id)
     : -1;
   const oncekiVideo =
-    seciliIndex > 0 ? SUNDUKLARI_VIDEOLAR[seciliIndex - 1] : null;
+    seciliIndex > 0 ? videolar[seciliIndex - 1] : null;
   const sonrakiVideo =
-    seciliIndex >= 0 && seciliIndex < SUNDUKLARI_VIDEOLAR.length - 1
-      ? SUNDUKLARI_VIDEOLAR[seciliIndex + 1]
+    seciliIndex >= 0 && seciliIndex < videolar.length - 1
+      ? videolar[seciliIndex + 1]
       : null;
 
   return (
@@ -94,8 +51,8 @@ export default function CognitiSunduklari({ bunnyLibraryId, bunnyPullZone }: Pro
           </h2>
         </div>
 
-      <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5 lg:gap-4">
-        {SUNDUKLARI_VIDEOLAR.map((video) => {
+      <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-6 lg:gap-4">
+        {videolar.map((video) => {
           const kapakUrl =
             bunnyPullZone && !hataliKapaklar[video.id]
               ? `https://${bunnyPullZone}/${video.guid}/thumbnail.jpg`
@@ -104,7 +61,13 @@ export default function CognitiSunduklari({ bunnyLibraryId, bunnyPullZone }: Pro
           return (
             <div key={video.id} className="flex flex-col">
               <div className="mb-3">
-                <div className="whitespace-nowrap text-[11px] font-medium leading-[1.5] tracking-[1.8px] text-[var(--tema-hakkinda-vurgu)] max-[640px]:text-[10px] max-[640px]:tracking-[1px]">
+                <div
+                  className={`text-[11px] font-medium leading-[1.5] tracking-[1.8px] text-[var(--tema-hakkinda-vurgu)] max-[640px]:text-[10px] max-[640px]:tracking-[1px] ${
+                    video.id === "bolge-mudurleri"
+                      ? "lg:whitespace-nowrap lg:max-[1160px]:text-[10px] lg:max-[1160px]:tracking-[0.4px] min-[1160px]:tracking-[0.8px]"
+                      : ""
+                  }`}
+                >
                   {video.odak}
                 </div>
                 <div
@@ -116,7 +79,7 @@ export default function CognitiSunduklari({ bunnyLibraryId, bunnyPullZone }: Pro
               <button
                 type="button"
                 onClick={() => setSeciliVideo(video)}
-                className="group relative flex aspect-[9/16] w-full flex-col justify-between overflow-hidden rounded-2xl border border-[var(--tema-cizgi)] bg-gradient-to-br from-[#185fa5] via-[#237ac8] to-[#0f172a] p-3.5 text-left shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--tema-kontrol-odak)]"
+                className="group relative mt-auto flex aspect-[9/16] w-full flex-col justify-between overflow-hidden rounded-2xl border border-[var(--tema-cizgi)] bg-gradient-to-br from-[#185fa5] via-[#237ac8] to-[#0f172a] p-3.5 text-left shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--tema-kontrol-odak)]"
                 aria-label={`${video.baslik} tanıtım videosunu izle`}
               >
                 {kapakUrl && (
@@ -190,7 +153,7 @@ export default function CognitiSunduklari({ bunnyLibraryId, bunnyPullZone }: Pro
                 <div className="relative aspect-[9/16] max-h-[76dvh] w-full bg-black">
                   <iframe
                     key={seciliVideo.guid}
-                    src={`https://player.mediadelivery.net/embed/${encodeURIComponent(bunnyLibraryId)}/${seciliVideo.guid}?autoplay=true`}
+                    src={seciliVideo.oynatmaAdresi}
                     title={`${seciliVideo.baslik} tanıtım videosu`}
                     loading="eager"
                     allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture"
@@ -211,7 +174,7 @@ export default function CognitiSunduklari({ bunnyLibraryId, bunnyPullZone }: Pro
                   </button>
 
                   <span className="text-[11px] font-medium text-white/50">
-                    {seciliIndex + 1} / {SUNDUKLARI_VIDEOLAR.length}
+                    {seciliIndex + 1} / {videolar.length}
                   </span>
 
                   <button

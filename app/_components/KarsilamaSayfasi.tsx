@@ -5,7 +5,7 @@ import { LogIn } from "lucide-react";
 import CognitiLogo from "@/components/marka/CognitiLogo";
 import CognitiHakkinda from "@/components/panel/bilgi/CognitiHakkinda";
 import CognitiIsSurecleri from "./CognitiIsSurecleri";
-import CognitiSunduklari from "./CognitiSunduklari";
+import CognitiSunduklari, { type TanitimVideosu } from "./CognitiSunduklari";
 import { useTema } from "@/app/providers/TemaProvider";
 import GirisAltBilgileri from "@/app/login/_components/GirisAltBilgileri";
 import type { KamuSosyalLink } from "@/lib/sosyalLinkler";
@@ -13,12 +13,12 @@ import styles from "@/app/login/login.module.css";
 import switchStyles from "@/components/tema/tema-secici.module.css";
 
 interface Props {
-  bunnyLibraryId?: string;
+  tanitimVideolari: readonly TanitimVideosu[];
   bunnyPullZone?: string;
   sosyalLinkler?: KamuSosyalLink[];
 }
 
-export default function KarsilamaSayfasi({ bunnyLibraryId = "707975", bunnyPullZone, sosyalLinkler = [] }: Props) {
+export default function KarsilamaSayfasi({ tanitimVideolari, bunnyPullZone, sosyalLinkler = [] }: Props) {
   const { tema, temaDegistir } = useTema();
   return (
     <div className={`${styles.page} ${styles.welcomePage}`}>
@@ -36,7 +36,7 @@ export default function KarsilamaSayfasi({ bunnyLibraryId = "707975", bunnyPullZ
       </header>
       <main><CognitiHakkinda sosyalLinkler={sosyalLinkler} /></main>
       <CognitiIsSurecleri />
-      <CognitiSunduklari bunnyLibraryId={bunnyLibraryId} bunnyPullZone={bunnyPullZone} />
+      <CognitiSunduklari videolar={tanitimVideolari} bunnyPullZone={bunnyPullZone} />
       <GirisAltBilgileri sirket={{
         ad: "MERKÜR ELEKTRONİK TİCARET HİZMETLERİ ANONİM ŞİRKETİ",
         adres: "Adres: QUICK TOWER No:8-10D Ataşehir - İstanbul",
