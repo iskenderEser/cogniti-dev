@@ -34,22 +34,24 @@ export default function KarsilamaSayfasi({ tanitimVideolari, bunnyPullZone, sosy
           <Link className={`${styles.action} ${styles.partnerAction}`} href="/partner"><LogIn size={16} aria-hidden="true" />Cogniti İş Partnerliği</Link>
         </nav>
       </header>
-      <main><CognitiHakkinda sosyalLinkler={sosyalLinkler} /></main>
+      <main>
+        <CognitiHakkinda sosyalLinkler={sosyalLinkler} gorunum={
+          <div className={styles.appearance}><span>Görünüm</span>
+            <div className={`${switchStyles.secici} ${styles.themeSwitch}`}>
+              <button type="button" role="switch" aria-label="Mavi ve yeşil görünüm arasında geçiş yap" aria-checked={tema === "mavi"} className={switchStyles[tema]} onClick={() => temaDegistir(tema === "mavi" ? "yesil" : "mavi")}>
+                <span className={switchStyles.anahtar} aria-hidden="true"><span className={switchStyles.topuz} /></span>
+              </button>
+            </div>
+          </div>
+        } />
+      </main>
       <CognitiIsSurecleri />
       <CognitiSunduklari videolar={tanitimVideolari} bunnyPullZone={bunnyPullZone} />
       <GirisAltBilgileri sirket={{
         ad: "MERKÜR ELEKTRONİK TİCARET HİZMETLERİ ANONİM ŞİRKETİ",
         adres: "Adres: QUICK TOWER No:8-10D Ataşehir - İstanbul",
         eposta: "destek@cogniti.net",
-      }} gorunum={
-        <div className={styles.appearance}><span>Görünüm</span>
-          <div className={`${switchStyles.secici} ${styles.themeSwitch}`}>
-            <button type="button" role="switch" aria-label="Mavi ve yeşil görünüm arasında geçiş yap" aria-checked={tema === "mavi"} className={switchStyles[tema]} onClick={() => temaDegistir(tema === "mavi" ? "yesil" : "mavi")}>
-              <span className={switchStyles.anahtar} aria-hidden="true"><span className={switchStyles.topuz} /></span>
-            </button>
-          </div>
-        </div>
-      } />
+      }} />
     </div>
   );
 }

@@ -660,12 +660,21 @@
   padding-top: 14px;
 }
 
+.sosyalSatir {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-bottom: clamp(26px, 3cqw, 40px);
+}
+
 .sosyalAlani {
   display: flex;
+  flex: 1;
+  min-width: 0;
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
-  margin: 0 0 clamp(26px, 3cqw, 40px);
 }
 
 .sosyalBaglanti {
@@ -705,10 +714,8 @@
     padding-top: 12px;
   }
 
-  .sosyalAlani {
-    margin-bottom: 20px;
-    gap: 8px;
-  }
+  .sosyalSatir { margin-bottom: 20px; }
+  .sosyalAlani { gap: 8px; }
 
   .sosyalBaglanti {
     width: 40px;
