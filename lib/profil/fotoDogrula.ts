@@ -87,3 +87,52 @@ export function profilFotoCiktiDogrula(
 
   return { gecerli: true };
 }
+
+export interface ProfilFotoBaytSonuc {
+  mime: "image/jpeg" | "image/png" | "image/webp";
+  uzanti: "jpg" | "png" | "webp";
+}
+
+/**
+ * Dosya içeriğinin sihirli baytlarından gerçek görsel türünü doğrular.
+ * Sahte Content-Type veya görsel olmayan içeriklerin yüklenmesini engeller.
+ */
+export function profilFotoBaytTuru(bayt: Uint8Array): ProfilFotoBaytSonuc | null {
+  if (bayt.length >= 3 && bayt[0] === 0xff && bayt[1] === 0xd8 && bayt[2] === 0xff) {
+    return { mime: "image/jpeg", uzanti: "jpg" };
+  }
+  if (
+    bayt.length >= 8 &&
+    bayt[0] === 0x89 && bayt[1] === 0x50 && bayt[2] === 0x4e && bayt[3] === 0x47 &&
+    bayt[4] === 0x0d && bayt[5] === 0x0a && bayt[6] === 0x1a && bayt[7] === 0x0a
+  ) {
+    return { mime: "image/png", uzanti: "png" };
+  }
+  if (
+    bayt.length >= 12 &&
+    bayt[0] === 0x52 && bayt[1] === 0x49 && bayt[2] === 0x46 && bayt[3] === 0x46 &&
+    bayt[8] === 0x57 && bayt[9] === 0x45 && bayt[10] === 0x42 && bayt[11] === 0x50
+  ) {
+    return { mime: "image/webp", uzanti: "webp" };
+  }
+  return null;
+}
+
+/**
+ * Kullanıcının mevcut fotograf_url kaydından yalnız kendisine ait storage dosya adını çıkarır.
+ * Başka kullanıcıya ait veya yol geçişi içeren değerler reddedilir.
+ */
+export function kendiProfilFotoDosyaAdi(
+  fotografUrl: string | null | undefined,
+  userId: string
+): string | null {
+  if (!fotografUrl || !userId) return null;
+  const parca = fotografUrl.split("/profil-fotograflari/")[1];
+  if (!parca) return null;
+  const temiz = parca.split(/[?#]/)[0]?.trim() ?? "";
+  if (!temiz || temiz.includes("/") || temiz.includes("\\") || temiz.includes("..")) {
+    return null;
+  }
+  if (!temiz.startsWith(`${userId}-`)) return null;
+  return temiz;
+}

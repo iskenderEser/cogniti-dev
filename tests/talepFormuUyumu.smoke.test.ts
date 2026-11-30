@@ -8,14 +8,21 @@ const form = oku("app/(panel)/talepler/_components/YeniTalepFormV2.tsx");
 const modal = oku("app/(panel)/talepler/_components/TalepOnayModal.tsx");
 const hook = oku("app/(panel)/talepler/_hooks/useTalepFormu.ts");
 const dosyaRoute = oku("app/(panel)/talepler/api/dosyalar/route.ts");
+const yuklemeBaslatRoute = oku("app/(panel)/talepler/api/dosyalar/yukleme-baslat/route.ts");
 
 test("mutlu: referans dosyası bütün üretici rollerinde sahiplik ve görev bağıyla korunur", () => {
   assert.match(dosyaRoute, /URETICI_ROLLER/);
   assert.match(dosyaRoute, /talep\.uretici_id !== user\.id/);
   assert.match(dosyaRoute, /\.from\("uretim_gorevleri"\)[\s\S]*?\.eq\("atanan_iu_id", user\.id\)/);
   assert.match(dosyaRoute, /dosyaTalebeBagli/);
+  assert.match(dosyaRoute, /talepDosyaYoluCoz/);
+  assert.match(yuklemeBaslatRoute, /createSignedUploadUrl/);
+  assert.match(yuklemeBaslatRoute, /talep\.uretici_id !== user\.id/);
+  assert.match(hook, /fetch\("\/talepler\/api\/dosyalar\/yukleme-baslat"/);
+  assert.match(hook, /uploadToSignedUrl/);
+  assert.doesNotMatch(hook, /\.from\("talep-dosyalari"\)[\s\S]*?\.remove\(/);
   assert.match(hook, /const metadataRes = await fetch\("\/talepler\/api\/dosyalar"/);
-  assert.match(hook, /if \(!metadataRes\.ok\)[\s\S]*?remove\(\[dosyaYolu\]\)[\s\S]*?basarisizlar\.push/);
+  assert.match(hook, /if \(!metadataRes\.ok\)[\s\S]*?method: "DELETE"[\s\S]*?basarisizlar\.push/);
 });
 
 test("mutlu: V2 açıklaması ve V4 onayı gerçek sonraki adımı gösterir", () => {

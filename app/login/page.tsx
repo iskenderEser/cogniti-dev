@@ -82,17 +82,13 @@ export default function LoginPage() {
 
       // Firma aktif mi — firması pasif olan kullanıcı giriş yapamaz.
       // Admin muaftır (firma yönetimi için panele erişmesi gerekir);
-      // firma_id useAuth kimliğinden gelir, ayrıca kullanicilar sorgusu gerekmez.
+      // kontrol sunucu ucu (/api/auth/kimlik) üzerinden yapılır.
       if (kullanici.rol !== "admin" && kullanici.firma_id) {
-        const supabase = createClient();
-        const { data: firma } = await supabase
-          .from("firmalar")
-          .select("aktif")
-          .eq("firma_id", kullanici.firma_id)
-          .single();
+        const res = await fetch("/api/auth/kimlik", { cache: "no-store" });
+        const body = res.ok ? (await res.json()) as { firma_aktif?: boolean | null } : null;
 
         if (iptalEdildi || karsilamayaDonuluyor.current) return;
-        if (firma && firma.aktif === false) {
+        if (body && body.firma_aktif === false) {
           await cikisYap();
           hata("Firmanızın sisteme erişimi şu anda kapalıdır. Lütfen yöneticinizle görüşün.");
           return;

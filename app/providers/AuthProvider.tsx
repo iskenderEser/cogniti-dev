@@ -13,7 +13,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
-import type { AuthKullanici, KimlikTuru } from "@/types/auth";
+import type { AuthKullanici } from "@/types/auth";
 import { oturumDusurulmeliMi, beniHatirlaTemizle } from "@/lib/utils/beniHatirla";
 import { guvenliCikisYap } from "@/lib/auth/guvenliCikis";
 import { clearAuthKullaniciCache, getAuthKullaniciCache, setAuthKullaniciCache } from "@/lib/panel/panelCache";
@@ -93,36 +93,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             setYukleniyor(true);
           }
 
-          // Birleşik kimlik view'ı: kullanicilar + eclub_kisiler'i auth_id üzerinden
-          // birleştirir. Tek sorgu; kimlik_turu ile kim olduğu ayrılır.
-          const { data, error } = await supabase
-            .from("v_auth_kimlik")
-            .select("kimlik_turu, rol, ad, soyad, firma_id, telefon")
-            .eq("auth_id", user.id)
-            .single();
+          // Birleşik kimlik sunucu ucundan (service_role) okunur; tarayıcı
+          // doğrudan v_auth_kimlik view'ına sorgu atmaz.
+          const kimlikRes = await fetch("/api/auth/kimlik", { cache: "no-store" });
+          const kimlikBody = kimlikRes.ok
+            ? (await kimlikRes.json()) as { kullanici?: AuthKullanici | null }
+            : null;
+          const dogrulanmisKullanici = kimlikBody?.kullanici ?? null;
 
           if (!guncelMi()) return;
-          if (error || !data) {
+          if (!dogrulanmisKullanici || dogrulanmisKullanici.id !== user.id) {
             clearAuthKullaniciCache();
             setKullanici(null);
             setYukleniyor(false);
             return;
           }
 
-          const dogrulanmisKullanici: AuthKullanici = {
-            id: user.id,
-            email: user.email ?? "",
-            rol: data.rol,
-            ad: data.ad,
-            soyad: data.soyad,
-            adSoyad: [data.ad, data.soyad]
-              .filter((parca): parca is string => typeof parca === "string" && parca.trim().length > 0)
-              .map((parca) => parca.trim())
-              .join(" "),
-            firma_id: data.firma_id ?? null,
-            kimlik_turu: data.kimlik_turu as KimlikTuru,
-            telefon: data.telefon ?? null,
-          };
           setAuthKullaniciCache(dogrulanmisKullanici);
           setKullanici(dogrulanmisKullanici);
 

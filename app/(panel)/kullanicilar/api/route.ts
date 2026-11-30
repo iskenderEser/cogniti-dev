@@ -64,6 +64,26 @@ export async function GET(request: NextRequest) {
     const { data: kullanicilar, error } = await query;
     if (error) return hataYaniti("Kullanıcılar çekilemedi.", "v_kullanici_detay view SELECT", error);
 
+    if (searchParams.get("hiyerarsi") === "1") {
+      const [firmalarRes, takimlarRes, bolgelerRes] = await Promise.all([
+        adminSupabase.from("firmalar").select("firma_id, firma_adi").order("firma_adi"),
+        adminSupabase.from("takimlar").select("takim_id, takim_adi, firma_id").order("takim_adi"),
+        adminSupabase.from("bolgeler").select("bolge_id, bolge_adi, takim_id").order("bolge_adi"),
+      ]);
+      if (firmalarRes.error) return hataYaniti("Firmalar yüklenemedi.", "firmalar tablosu SELECT", firmalarRes.error);
+      if (takimlarRes.error) return hataYaniti("Takımlar yüklenemedi.", "takimlar tablosu SELECT", takimlarRes.error);
+      if (bolgelerRes.error) return hataYaniti("Bölgeler yüklenemedi.", "bolgeler tablosu SELECT", bolgelerRes.error);
+
+      return NextResponse.json({
+        kullanicilar: kullanicilar ?? [],
+        hiyerarsi: {
+          firmalar: firmalarRes.data ?? [],
+          takimlar: takimlarRes.data ?? [],
+          bolgeler: bolgelerRes.data ?? [],
+        },
+      }, { status: 200 });
+    }
+
     return NextResponse.json({ kullanicilar: kullanicilar ?? [] }, { status: 200 });
 
   } catch (err) {

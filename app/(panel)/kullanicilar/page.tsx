@@ -9,7 +9,6 @@ import { HataMesajiContainer, useHataMesaji } from "@/components/HataMesaji";
 import { DahaFazlaGoster, ListeArama, useListe } from "@/components/liste";
 import { YenileButonu } from "@/components/ui/yenile-butonu";
 import { SayfaYenileBasligi } from "@/components/ui/sayfa-yenile-basligi";
-import { createClient } from "@/lib/supabase/client";
 import { ADMIN_ROLLER, TUM_ROLLER } from "@/lib/utils/roller";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -76,22 +75,18 @@ export default function KullanicilarPage() {
     if (ilkYukleme) setLoading(true);
     else setYenileniyor(true);
     try {
-      const supabase = createClient();
-
-      const res = await fetch("/kullanicilar/api");
+      const res = await fetch("/kullanicilar/api?hiyerarsi=1", { cache: "no-store" });
       const data = await res.json();
-      if (!res.ok) { hata(data.hata ?? "Kullanıcılar yüklenemedi.", data.adim, data.detay); }
-      else { setKullanicilar(data.kullanicilar ?? []); }
-
-      const { data: firmalar, error: fError } = await supabase.from("firmalar").select("firma_id, firma_adi").order("firma_adi");
-      const { data: takimlar, error: tError } = await supabase.from("takimlar").select("takim_id, takim_adi, firma_id").order("takim_adi");
-      const { data: bolgeler, error: bError } = await supabase.from("bolgeler").select("bolge_id, bolge_adi, takim_id").order("bolge_adi");
-
-      if (fError) hata("Firmalar yüklenemedi.", "firmalar tablosu SELECT", fError.message);
-      if (tError) hata("Takımlar yüklenemedi.", "takimlar tablosu SELECT", tError.message);
-      if (bError) hata("Bölgeler yüklenemedi.", "bolgeler tablosu SELECT", bError.message);
-
-      setHiyerarsi({ firmalar: firmalar ?? [], takimlar: takimlar ?? [], bolgeler: bolgeler ?? [] });
+      if (!res.ok) {
+        hata(data.hata ?? "Kullanıcılar yüklenemedi.", data.adim, data.detay);
+      } else {
+        setKullanicilar(data.kullanicilar ?? []);
+        setHiyerarsi({
+          firmalar: data.hiyerarsi?.firmalar ?? [],
+          takimlar: data.hiyerarsi?.takimlar ?? [],
+          bolgeler: data.hiyerarsi?.bolgeler ?? [],
+        });
+      }
     } catch (err) {
       hata("Kullanıcılar yüklenemedi.", "Kullanıcı Yönetimi", err instanceof Error ? err.message : undefined);
     } finally {

@@ -10,7 +10,7 @@ import { cokluBildirimOlustur } from "@/lib/utils/bildirimOlustur";
 import { URETICI_ROLLER, yalnizEclubHedefliMi } from "@/lib/utils/roller";
 import { talepBilgisiSoruSeti } from "@/lib/utils/talepZinciri";
 import { tekrarPeriyotSecenekleri } from "@/lib/tclub/tur/ayarlar";
-import { turKaydiAc } from "@/lib/tclub/tur/kayit";
+import { gecerliTurBaslangiclari, turKaydiAc } from "@/lib/tclub/tur/kayit";
 import { eczanemKazanimKosullariHatasi } from "@/lib/eczanem/kazanimModeli";
 import { rolCozucu } from "@/lib/utils/rolCozucu";
 import { yayinThumbnailCevabi, type YayinKapakGirdisi } from "@/lib/ogrenmeAraci/yayinThumbnail";
@@ -56,8 +56,13 @@ export async function GET(request: NextRequest) {
       for (const kosul of kosullar ?? []) eclubKosullari.set(kosul.yayin_id, kosul);
     }
 
-    const agoraKapsami = new URL(request.url).searchParams.get("kapsam") === "agora";
-    const islenmisYayinlar = (yayinlar ?? []).filter(y => Boolean((y.arac_metadata as Record<string, unknown> | null)?.agora_siparis_id) === agoraKapsami).map((y: Record<string, unknown>) => {
+    const urlParams = new URL(request.url).searchParams;
+    const agoraKapsami = urlParams.get("kapsam") === "agora";
+    const ekBilgiIsteniyor = urlParams.get("ek_bilgi") === "1";
+    const filtrelenmisYayinlar = (yayinlar ?? []).filter(
+      (y) => Boolean((y.arac_metadata as Record<string, unknown> | null)?.agora_siparis_id) === agoraKapsami
+    );
+    const islenmisYayinlar = filtrelenmisYayinlar.map((y: Record<string, unknown>) => {
       const kapakli = yayinThumbnailCevabi(y as unknown as YayinKapakGirdisi & Record<string, unknown>);
       const aracTuru = (y.arac_turu as string | undefined) ?? "video";
       const videoSuresi = Number(y.video_suresi_saniye) || 0;
@@ -69,6 +74,38 @@ export async function GET(request: NextRequest) {
         video_isleniyor: videoIsleniyor,
       };
     });
+
+    if (ekBilgiIsteniyor) {
+      const yayinIdler = filtrelenmisYayinlar.map((y) => String(y.yayin_id));
+      const soruSetiDurumIdler = [...new Set(
+        filtrelenmisYayinlar
+          .map((y) => (typeof y.soru_seti_durum_id === "string" ? y.soru_seti_durum_id : null))
+          .filter((id): id is string => Boolean(id))
+      )];
+
+      const [tekrarBilgi, spSonuc] = await Promise.all([
+        yayinIdler.length > 0 ? gecerliTurBaslangiclari(adminSupabase, yayinIdler) : Promise.resolve({}),
+        soruSetiDurumIdler.length > 0
+          ? adminSupabase
+              .from("soru_seti_puanlari")
+              .select("soru_seti_durum_id, soru_index, soru_puani")
+              .in("soru_seti_durum_id", soruSetiDurumIdler)
+          : Promise.resolve({ data: [], error: null }),
+      ]);
+
+      const soruPuanlari: Record<string, Record<number, number>> = {};
+      if (!spSonuc.error && spSonuc.data) {
+        for (const sp of spSonuc.data) {
+          if (!soruPuanlari[sp.soru_seti_durum_id]) soruPuanlari[sp.soru_seti_durum_id] = {};
+          soruPuanlari[sp.soru_seti_durum_id][sp.soru_index] = sp.soru_puani;
+        }
+      }
+
+      return NextResponse.json(
+        { yayinlar: islenmisYayinlar, tekrar_bilgi: tekrarBilgi, soru_puanlari: soruPuanlari },
+        { status: 200 }
+      );
+    }
 
     return NextResponse.json({ yayinlar: islenmisYayinlar }, { status: 200 });
   } catch (err) {

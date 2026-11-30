@@ -37,11 +37,12 @@ export async function GET() {
       return rolHatasi("Bu sayfa yalnız üretici rollerine açıktır.");
     }
 
-    // Talepler, zincir takibi ve aktif üretim görevleri PARALEL çekilir
+    // Talepler, zincir takibi ve aktif üretim görevleri PARALEL çekilir (sunucu sahiplik filtresi: uretici_id)
     const [taleplerRes, zincirler, aktifGorevlerRes] = await Promise.all([
-      supabase
+      adminSupabase
         .from("talepler")
         .select(`${TALEP_ALANLARI}, hazir_video_url`)
+        .eq("uretici_id", user.id)
         .eq("taslak_mi", false)
         .order("created_at", { ascending: false }),
       zincirHaritasi(adminSupabase, { ureticiId: user.id }),

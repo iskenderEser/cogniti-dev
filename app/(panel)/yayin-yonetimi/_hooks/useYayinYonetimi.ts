@@ -18,11 +18,10 @@ import { etkinPuanAraliklari, puanAraligaUygunMu, puanAraliklariGecerliMi, type 
 // Davranış page.tsx'teki orijinaliyle birebir aynıdır — sadece taşındı.
 
 
-import { createClient } from "@/lib/supabase/client";
 import { useCallback, useEffect, useState } from "react";
 import { ECLUB_ORTAK_YAYIN_GRUBU, hedefRolleriOku, yalnizEclubHedefliMi, type YayinHedefGrubu } from "@/lib/utils/roller";
 import type { Bekleyen, BekleyenHedefSayilari, Yayin } from "../_types";
-import { gecerliTurBaslangiclari, type HesaplananTur } from "@/lib/tclub/tur/kayit";
+import type { HesaplananTur } from "@/lib/tclub/tur/kayit";
 import { TALEP_TURU_KURALLARI, type TalepTuru } from "@/lib/uretici/yetenekler";
 import { baremTablosuDogrula, eclubKazanimKosullari, type EclubKazanimModeli, type BaremSatiri } from "@/lib/eclub/store/eclubStoreTipler";
 
@@ -203,12 +202,10 @@ export function useYayinYonetimi({ kapsam = "geleneksel", kullaniciId, aktifAnaS
     if (ilkYukleme) setLoading(true);
     else setYenileniyor(true);
     try {
-      const supabase = createClient();
-
     // Bekleyenler ve Yayınlar birbirini beklemeden PARALEL çekilir.
     const [bRes, yayinRes] = await Promise.all([
       fetch(`/yayin-yonetimi/api/bekleyenler?kapsam=${kapsam}&hedef=${aktifAnaSekme}`),
-      fetch(`/yayin-yonetimi/api/yayinlar?kapsam=${kapsam}`),
+      fetch(`/yayin-yonetimi/api/yayinlar?kapsam=${kapsam}&ek_bilgi=1`),
     ]);
 
     const [bData, yayinData] = await Promise.all([
@@ -255,21 +252,18 @@ export function useYayinYonetimi({ kapsam = "geleneksel", kullaniciId, aktifAnaS
       // HEMEN LİSTEYİ GÖSTER: Ana liste geldiğinde beklemeden loading kapatılır
       if (ilkYukleme) setLoading(false);
 
-      // Tur bilgisi ve soru puanlarını paralel çek (ana render'ı geciktirmez)
-      const [turMap, spSonuc] = await Promise.all([
-        gecerliTurBaslangiclari(supabase, yayinlarData!.map(y => y.yayin_id)),
-        supabase.from("soru_seti_puanlari").select("soru_seti_durum_id, soru_index, soru_puani")
-          .in("soru_seti_durum_id", yayinlarData!.map(y => y.soru_seti_durum_id)),
-      ]);
+      // Tur bilgisi ve soru puanları sunucu API'sinden (ek_bilgi=1) gelir
+      setTekrarBilgi((yayinData.tekrar_bilgi ?? {}) as Record<string, HesaplananTur>);
 
-      setTekrarBilgi(turMap);
-
-      if (!spSonuc.error && spSonuc.data) {
+      const gelenSoruPuanlari = yayinData.soru_puanlari as Record<string, Record<number, number>> | undefined;
+      if (gelenSoruPuanlari) {
         setSoruPuanlari(prev => {
           const guncellenen = { ...prev };
-          for (const sp of spSonuc.data) {
-            if (!guncellenen[sp.soru_seti_durum_id]) guncellenen[sp.soru_seti_durum_id] = {};
-            guncellenen[sp.soru_seti_durum_id][sp.soru_index] = sp.soru_puani;
+          for (const [durumId, puanMap] of Object.entries(gelenSoruPuanlari)) {
+            if (!guncellenen[durumId]) guncellenen[durumId] = {};
+            for (const [idx, puan] of Object.entries(puanMap)) {
+              guncellenen[durumId][Number(idx)] = puan;
+            }
           }
           return guncellenen;
         });

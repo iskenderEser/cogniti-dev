@@ -32,7 +32,6 @@ import type {
 } from "../_types";
 import { type SoruTaslagi, sorulardanTaslaklar, taslaklariBoyutla, taslaklariDogrula, taslaklardanSorular } from "@/lib/soru/taslak";
 import { URETICI_ROLLER, ECZANEM_TALEP_ACAN_ROLLER, ECLUB_HEDEF_ROLLER } from "@/lib/utils/roller";
-import { guvenliDosyaAdi } from "@/lib/utils/guvenliDosyaAdi";
 import { bunnyTusYukle } from "@/lib/video/bunnyTusIstemci";
 import { SORGU_ARALIGI_MS, TAVAN_SANIYE } from "@/lib/video/islemeDurumu";
 import { bildirimRozetleriniYenile } from "@/lib/bildirimler/rozet";
@@ -209,13 +208,16 @@ export function useTalepFormu(onTalepOlusturuldu?: () => void | Promise<void>) {
   const fetchKullaniciBilgi = useCallback(async (): Promise<KullaniciBilgi | null> => {
     if (kullaniciBilgi) return kullaniciBilgi;
     if (!kullanici?.id) return null;
-    const supabase = createClient();
-    const { data } = await supabase
-      .from("kullanicilar")
-      .select("firma_id, takim_id")
-      .eq("kullanici_id", kullanici.id)
-      .single();
-    if (data) setKullaniciBilgi(data);
+    const res = await fetch("/api/auth/kimlik", { cache: "no-store" });
+    if (!res.ok) return null;
+    const body = (await res.json()) as {
+      kullanici?: { firma_id?: string | null } | null;
+      takim_id?: string | null;
+    };
+    const firma_id = body.kullanici?.firma_id ?? null;
+    if (!firma_id) return null;
+    const data: KullaniciBilgi = { firma_id, takim_id: body.takim_id ?? null };
+    setKullaniciBilgi(data);
     return data;
   }, [kullanici?.id, kullaniciBilgi]);
 
@@ -1429,25 +1431,45 @@ export function useTalepFormu(onTalepOlusturuldu?: () => void | Promise<void>) {
       try {
         const supabase = createClient();
         for (const { dosya } of bekleyenDosyalar) {
-          const dosyaYolu = `${talep_id}/${Date.now()}_${guvenliDosyaAdi(dosya.name)}`;
-          const { error: uploadError } = await supabase.storage
-            .from("talep-dosyalari")
-            .upload(dosyaYolu, dosya);
-          if (uploadError) {
-            hata(`${dosya.name} yüklenemedi.`, "storage upload", uploadError.message);
+          const baslatRes = await fetch("/talepler/api/dosyalar/yukleme-baslat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ talep_id, dosya_adi: dosya.name }),
+          });
+          const baslatData = (await baslatRes.json().catch(() => ({}))) as {
+            dosya_yolu?: string;
+            token?: string;
+            url?: string;
+            hata?: string;
+            adim?: string;
+            detay?: string;
+          };
+          if (!baslatRes.ok || !baslatData.dosya_yolu || !baslatData.token || !baslatData.url) {
+            hata(
+              baslatData.hata ?? `${dosya.name} yükleme adresi alınamadı.`,
+              baslatData.adim ?? "talep dosyası yükleme başlat",
+              baslatData.detay,
+            );
             basarisizlar.push(dosya.name);
             continue;
           }
-          const { data: urlData } = supabase.storage
+
+          const { error: uploadError } = await supabase.storage
             .from("talep-dosyalari")
-            .getPublicUrl(dosyaYolu);
+            .uploadToSignedUrl(baslatData.dosya_yolu, baslatData.token, dosya);
+          if (uploadError) {
+            hata(`${dosya.name} yüklenemedi.`, "storage signed upload", uploadError.message);
+            basarisizlar.push(dosya.name);
+            continue;
+          }
+
           const metadataRes = await fetch("/talepler/api/dosyalar", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               talep_id,
               dosya_adi: dosya.name,
-              url: urlData.publicUrl,
+              url: baslatData.url,
               boyut: dosya.size,
             }),
           });
@@ -1457,7 +1479,11 @@ export function useTalepFormu(onTalepOlusturuldu?: () => void | Promise<void>) {
               adim?: string;
               detay?: string;
             };
-            await supabase.storage.from("talep-dosyalari").remove([dosyaYolu]);
+            await fetch("/talepler/api/dosyalar", {
+              method: "DELETE",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ talep_id, url: baslatData.url }),
+            }).catch(() => {});
             hata(
               metadataHatasi.hata ?? `${dosya.name} talebe bağlanamadı.`,
               metadataHatasi.adim ?? "talep dosyası metadata kaydı",

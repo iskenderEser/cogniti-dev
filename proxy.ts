@@ -43,6 +43,8 @@ export async function proxy(request: NextRequest) {
   if (["/", "/welcome", "/uyelik-basvurusu", "/kurumsal-uyelik"].includes(request.nextUrl.pathname)) return NextResponse.next({ request });
   if (request.nextUrl.pathname === "/uyelik-basvurusu/api" && request.method === "POST") return NextResponse.next({ request });
   if (request.nextUrl.pathname === "/api/auth/sifre-degisti-bildir" && request.method === "POST") return NextResponse.next({ request });
+  // Kendi oturumunu doğrular; pasif firma, firma_admin ve tüm kimlik düzlemleri için açık kalır.
+  if (request.nextUrl.pathname === "/api/auth/kimlik" && request.method === "GET") return NextResponse.next({ request });
   if (request.nextUrl.pathname === "/kurumsal-uyelik/api/rol-donusumleri" && request.method === "GET") return NextResponse.next({ request });
   if (request.nextUrl.pathname === "/kurumsal-uyelik/api/basvuru" && ["GET", "PUT", "POST"].includes(request.method)) return NextResponse.next({ request });
   if (request.nextUrl.pathname === "/kurumsal-uyelik/api/basvuru/belge" && ["GET", "POST", "DELETE"].includes(request.method)) return NextResponse.next({ request });

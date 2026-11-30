@@ -93,11 +93,12 @@ export async function GET(request: NextRequest) {
     const talep_id = request.nextUrl.searchParams.get("talep_id");
     if (!talep_id) return validasyonHatasi("talep_id zorunludur.", ["talep_id"]);
 
-    // Sahiplik kapısı: oturum istemcisiyle okunur, RLS süzer. Taslak talepler operasyon detayına giremez.
-    const { data: talep, error: talepError } = await supabase
+    // Sahiplik kapısı: yalnız üreticinin kendi taslak dışı talebi okunur.
+    const { data: talep, error: talepError } = await adminSupabase
       .from("talepler")
       .select("talep_id, hazir_video, hazir_video_url, hazir_soru_seti, hazir_soru_seti_verisi, created_at, ogrenme_araci_turu")
       .eq("talep_id", talep_id)
+      .eq("uretici_id", user.id)
       .eq("taslak_mi", false)
       .maybeSingle();
     if (talepError) return hataYaniti("Talep sorgulanamadı.", "talepler tablosu SELECT — talep_id", talepError);

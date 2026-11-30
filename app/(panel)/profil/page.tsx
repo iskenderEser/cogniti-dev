@@ -1,7 +1,6 @@
 // app/profil/page.tsx
 "use client";
 
-import { createClient } from "@/lib/supabase/client";
 import { TUKETICI_ROLLER, eclubKisiRolEtiketi } from "@/lib/utils/roller";
 import { useEffect, useState, useRef } from "react";
 import { HataMesajiContainer, useHataMesaji } from "@/components/HataMesaji";
@@ -105,27 +104,18 @@ export default function ProfilPage() {
         return;
       }
 
-      const supabase = createClient();
-      const uzanti = optimizeDosya.type === "image/jpeg" ? "jpg" : optimizeDosya.type === "image/webp" ? "webp" : "png";
-      const dosyaAdi = `${kullanici.id}-${Date.now()}.${uzanti}`;
-      const { error: uploadError } = await supabase.storage.from("profil-fotograflari").upload(dosyaAdi, optimizeDosya, { upsert: true });
-      if (uploadError) {
-        hata("Fotoğraf yüklenemedi.", "storage upload", uploadError.message);
-        return;
-      }
-      const { data: urlData } = supabase.storage.from("profil-fotograflari").getPublicUrl(dosyaAdi);
-      const fotograf_url = urlData.publicUrl;
-      const res = await fetch("/profil/api", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fotograf_url }),
+      const formData = new FormData();
+      formData.append("dosya", optimizeDosya);
+      const res = await fetch("/profil/api/fotograf", {
+        method: "POST",
+        body: formData,
       });
       const data = await res.json();
       if (!res.ok) {
         hata(data.hata ?? "Fotoğraf kaydedilemedi.", data.adim, data.detay);
       } else {
         basari("Fotoğraf güncellendi.");
-        setProfil(prev => prev ? { ...prev, fotograf_url } : prev);
+        setProfil(prev => prev ? { ...prev, fotograf_url: data.fotograf_url ?? null } : prev);
       }
     } catch (err: unknown) {
       hata("Fotoğraf optimize edilirken veya yüklenirken bir sorun oluştu.", "fotoğraf yükleme", err instanceof Error ? err.message : undefined);
@@ -140,18 +130,16 @@ export default function ProfilPage() {
   const handleFotografSil = async () => {
     if (!profil?.fotograf_url) return;
     setFotografLoading(true);
-    const supabase = createClient();
-    const dosyaAdi = profil.fotograf_url.split("/").pop();
-    if (dosyaAdi) await supabase.storage.from("profil-fotograflari").remove([dosyaAdi]);
-    const res = await fetch("/profil/api", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ fotograf_url: null }),
-    });
-    const data = await res.json();
-    if (!res.ok) { hata(data.hata ?? "Fotoğraf silinemedi.", data.adim, data.detay); }
-    else { basari("Fotoğraf silindi."); setProfil(prev => prev ? { ...prev, fotograf_url: null } : prev); }
-    setFotografLoading(false);
+    try {
+      const res = await fetch("/profil/api/fotograf", { method: "DELETE" });
+      const data = await res.json();
+      if (!res.ok) { hata(data.hata ?? "Fotoğraf silinemedi.", data.adim, data.detay); }
+      else { basari("Fotoğraf silindi."); setProfil(prev => prev ? { ...prev, fotograf_url: null } : prev); }
+    } catch (err: unknown) {
+      hata("Fotoğraf silinemedi.", "fotoğraf silme", err instanceof Error ? err.message : undefined);
+    } finally {
+      setFotografLoading(false);
+    }
   };
 
   const handleSifreDegistir = async (e: React.FormEvent) => {

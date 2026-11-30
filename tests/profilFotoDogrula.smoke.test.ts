@@ -4,6 +4,8 @@ import {
   PROFIL_FOTO_LIMITLERI,
   profilFotoGirisDogrula,
   profilFotoCiktiDogrula,
+  profilFotoBaytTuru,
+  kendiProfilFotoDosyaAdi,
 } from "@/lib/profil/fotoDogrula";
 
 test("profilFotoGirisDogrula: Geçerli boyut ve formattaki dosyaları kabul eder", () => {
@@ -84,4 +86,37 @@ test("profilFotoCiktiDogrula: Çıktı boş veya tanımsız ise engeller", () =>
   const orijinal = { size: 1024 * 1024 };
   assert.equal(profilFotoCiktiDogrula(orijinal, null).gecerli, false);
   assert.equal(profilFotoCiktiDogrula(orijinal, { size: 0, type: "image/jpeg" }).gecerli, false);
+});
+
+test("profilFotoBaytTuru: JPG, PNG ve WebP bayt başlıklarını doğrular, sahte içerikleri reddeder", () => {
+  assert.deepEqual(profilFotoBaytTuru(new Uint8Array([0xff, 0xd8, 0xff, 0xe0])), { mime: "image/jpeg", uzanti: "jpg" });
+  assert.deepEqual(
+    profilFotoBaytTuru(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])),
+    { mime: "image/png", uzanti: "png" }
+  );
+  assert.deepEqual(
+    profilFotoBaytTuru(new Uint8Array([0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50])),
+    { mime: "image/webp", uzanti: "webp" }
+  );
+  // HTML / SVG / rastgele metin reddedilir
+  assert.equal(profilFotoBaytTuru(new TextEncoder().encode("<svg xmlns='http://www.w3.org/2000/svg'/>")), null);
+  assert.equal(profilFotoBaytTuru(new Uint8Array([])), null);
+});
+
+test("kendiProfilFotoDosyaAdi: yalnız kullanıcının kendi dosya adını döner, çapraz erişim ve yol geçişini reddeder", () => {
+  const uid = "11111111-1111-4111-8111-111111111111";
+  const baskaUid = "22222222-2222-4222-8222-222222222222";
+  assert.equal(
+    kendiProfilFotoDosyaAdi(`https://x.supabase.co/storage/v1/object/public/profil-fotograflari/${uid}-1700000.webp?t=1`, uid),
+    `${uid}-1700000.webp`
+  );
+  assert.equal(
+    kendiProfilFotoDosyaAdi(`https://x.supabase.co/storage/v1/object/public/profil-fotograflari/${baskaUid}-1700000.webp`, uid),
+    null
+  );
+  assert.equal(
+    kendiProfilFotoDosyaAdi(`https://x.supabase.co/storage/v1/object/public/profil-fotograflari/../${uid}-1.jpg`, uid),
+    null
+  );
+  assert.equal(kendiProfilFotoDosyaAdi(null, uid), null);
 });

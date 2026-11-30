@@ -7,10 +7,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/app/providers/AuthProvider";
 import CcVideoOynatici from "@/components/challenge-club/CcVideoOynatici";
-import { SUREC9_TOAST } from "@/lib/bildirimler/toastMesajlari";
 import { HataMesajiContainer, 
   useHataMesaji,
 } from "@/components/HataMesaji";
@@ -44,9 +42,8 @@ export default function CcIzlemePage() {
   // user_metadata bayatlayabildiği için okunmaz (rolCozucu dersi).
   useEffect(() => {
     if (kimlikYukleniyor) return;
+    let iptal = false;
     const veriCek = async () => {
-      const supabase = createClient();
-
       // Auth
       if (!kullanici) {
         router.push("/login");
@@ -61,65 +58,30 @@ export default function CcIzlemePage() {
       }
       setYetkiliMi(true);
 
-      // Yayın bilgisini çek (v_yayin_detay). ileri_sarma_acik bu view'da yoktur;
-      // üreticinin yayın anında yazdığı bu alan kaynak tablosu yayin_yonetimi'nden
-      // ayrıca çekilir (UTT izleme akışıyla aynı kaynak).
-      const { data, error } = await supabase
-        .from("v_yayin_detay")
-        .select(
-          "yayin_id, urun_adi, teknik_adi, video_url, hedef_roller, durum, arac_id, arac_turu"
-        )
-        .eq("yayin_id", yayin_id)
-        .single();
+      try {
+        const res = await fetch(`/challenge-club/izle/api/${encodeURIComponent(yayin_id)}`, {
+          cache: "no-store",
+        });
+        const body = await res.json();
+        if (iptal) return;
 
-      if (error || !data) {
-        hata("Yayın bulunamadı.", "v_yayin_detay SELECT", error?.message);
-        setLoading(false);
-        return;
+        if (!res.ok || !body?.yayin) {
+          hata(body?.hata ?? "Yayın bulunamadı.", body?.adim ?? "GET /challenge-club/izle/api/[yayin_id]", body?.detay);
+          setLoading(false);
+          return;
+        }
+
+        setYayin(body.yayin as Yayin);
+      } catch (err) {
+        if (iptal) return;
+        hata("Yayın yüklenemedi.", "GET /challenge-club/izle/api/[yayin_id]", err instanceof Error ? err.message : undefined);
+      } finally {
+        if (!iptal) setLoading(false);
       }
-
-      // Kanal kontrolü — sadece CC yayını
-      if (!(data.hedef_roller ?? []).includes("bm")) {
-        hata(
-          "Bu yayın Challenge Club kanalı için değil.",
-          "kanal kontrolü"
-        );
-        setLoading(false);
-        return;
-      }
-
-      if (data.durum !== "yayinda") {
-        hata(SUREC9_TOAST.icerikYayindaDegil, "durum kontrolü");
-        setLoading(false);
-        return;
-      }
-
-      // ileri_sarma_acik — yayin_yonetimi'nden (v_yayin_detay içermez)
-      const { data: yayinYonetimi, error: yyError } = await supabase
-        .from("yayin_yonetimi")
-        .select("ileri_sarma_acik")
-        .eq("yayin_id", yayin_id)
-        .single();
-
-      if (yyError || !yayinYonetimi) {
-        hata("Yayın izleme ayarı çekilemedi.", "yayin_yonetimi SELECT — ileri_sarma_acik", yyError?.message);
-        setLoading(false);
-        return;
-      }
-
-      setYayin({
-        yayin_id: data.yayin_id,
-        urun_adi: data.urun_adi,
-        teknik_adi: data.teknik_adi,
-        video_url: data.video_url,
-        ileri_sarma_acik: yayinYonetimi.ileri_sarma_acik ?? false,
-        arac_id: data.arac_id ?? null,
-        arac_turu: data.arac_turu ?? "video",
-      });
-      setLoading(false);
     };
 
-    veriCek();
+    void veriCek();
+    return () => { iptal = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kullanici, kimlikYukleniyor, yayin_id]);
 

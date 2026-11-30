@@ -5,6 +5,17 @@ import { hataYaniti, sunucuHatasi, yetkiHatasi, rolHatasi, validasyonHatasi } fr
 import { rolCozucu } from "@/lib/utils/rolCozucu";
 import { IU_ROLU, URETICI_ROLLER, URETIM_HATTI_GORENLER } from "@/lib/utils/roller";
 
+function talepDosyaYoluCoz(url: string, talepId: string): string | null {
+  const parca = url.split("/talep-dosyalari/")[1];
+  if (!parca) return null;
+  const temiz = parca.split(/[?#]/)[0]?.trim() ?? "";
+  if (!temiz || temiz.includes("..") || temiz.includes("\\")) return null;
+  if (!temiz.startsWith(`${talepId}/`)) return null;
+  const dosyaAdi = temiz.slice(talepId.length + 1);
+  if (!dosyaAdi || dosyaAdi.includes("/")) return null;
+  return temiz;
+}
+
 export async function GET(request: NextRequest) {
   try {
     const supabase = await createClient();
@@ -80,6 +91,11 @@ export async function POST(request: NextRequest) {
 
     if (!talep_id || !dosya_adi || !url) return validasyonHatasi("talep_id, dosya_adi ve url zorunludur.", ["talep_id", "dosya_adi", "url"]);
 
+    const dosyaYolu = talepDosyaYoluCoz(String(url), String(talep_id));
+    if (!dosyaYolu) {
+      return validasyonHatasi("Dosya adresi bu talebe ait geçerli bir yol değil.", ["url"]);
+    }
+
     const { data: talep, error: talepError } = await adminSupabase
       .from("talepler")
       .select("talep_id, uretici_id, dosya_urls")
@@ -98,7 +114,10 @@ export async function POST(request: NextRequest) {
       .update({ dosya_urls: guncelDosyalar })
       .eq("talep_id", talep_id);
 
-    if (updateError) return hataYaniti("Dosya kaydedilemedi.", "talepler tablosu UPDATE — dosya_urls", updateError);
+    if (updateError) {
+      await adminSupabase.storage.from("talep-dosyalari").remove([dosyaYolu]).catch(() => {});
+      return hataYaniti("Dosya kaydedilemedi.", "talepler tablosu UPDATE — dosya_urls", updateError);
+    }
 
     return NextResponse.json({ mesaj: "Dosya eklendi.", dosyalar: guncelDosyalar }, { status: 200 });
 
@@ -132,15 +151,16 @@ export async function DELETE(request: NextRequest) {
     if (talepError || !talep) return hataYaniti("Talep bulunamadı.", "talepler tablosu SELECT — talep_id", talepError);
     if (talep.uretici_id !== user.id) return rolHatasi("Bu talepten dosya silme yetkiniz yok.");
 
-    const dosyaYolu = url.split("/talep-dosyalari/")[1];
-    if (dosyaYolu) {
-      const { error: storageError } = await adminSupabase.storage
-        .from("talep-dosyalari")
-        .remove([dosyaYolu]);
+    const dosyaYolu = talepDosyaYoluCoz(String(url), String(talep_id));
+    if (!dosyaYolu) {
+      return validasyonHatasi("Silinecek dosya yolu bu talebe ait değil.", ["url"]);
+    }
+    const { error: storageError } = await adminSupabase.storage
+      .from("talep-dosyalari")
+      .remove([dosyaYolu]);
 
-      if (storageError) {
-        return hataYaniti("Dosya storage'dan silinemedi.", "talep-dosyalari storage DELETE", storageError);
-      }
+    if (storageError) {
+      return hataYaniti("Dosya storage'dan silinemedi.", "talep-dosyalari storage DELETE", storageError);
     }
 
     const guncelDosyalar = ((talep.dosya_urls as Array<{ url: string }> | null) ?? []).filter(d => d.url !== url);
