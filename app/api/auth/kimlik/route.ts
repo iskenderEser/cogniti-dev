@@ -14,9 +14,11 @@ export async function GET() {
     }
 
     const adminSupabase = createAdminClient();
+    // v_auth_kimlik içinde auth.uid() filtresi vardır; service_role bağlantısında
+    // auth.uid() NULL döndüğü için sunucu ucu v_auth_kimlik_admin view'ını okur.
     const { data, error } = await adminSupabase
-      .from("v_auth_kimlik")
-      .select("kimlik_turu, rol, ad, soyad, firma_id, telefon")
+      .from("v_auth_kimlik_admin")
+      .select("kimlik_turu, rol, ad, soyad, firma_id, takim_id, telefon")
       .eq("auth_id", user.id)
       .single();
 
@@ -43,27 +45,17 @@ export async function GET() {
     };
 
     let firma_aktif: boolean | null = null;
-    let takim_id: string | null = null;
+    const takim_id: string | null = data.takim_id ?? null;
 
-    if (kullanici.kimlik_turu === "kullanici") {
-      const [kullaniciRes, firmaRes] = await Promise.all([
-        adminSupabase
-          .from("kullanicilar")
-          .select("takim_id")
-          .eq("kullanici_id", user.id)
-          .maybeSingle(),
-        kullanici.rol !== "admin" && kullanici.firma_id
-          ? adminSupabase
-              .from("firmalar")
-              .select("aktif")
-              .eq("firma_id", kullanici.firma_id)
-              .maybeSingle()
-          : Promise.resolve({ data: null }),
-      ]);
+    if (kullanici.kimlik_turu === "kullanici" && kullanici.rol !== "admin" && kullanici.firma_id) {
+      const { data: firma } = await adminSupabase
+        .from("firmalar")
+        .select("aktif")
+        .eq("firma_id", kullanici.firma_id)
+        .maybeSingle();
 
-      takim_id = kullaniciRes.data?.takim_id ?? null;
-      if (firmaRes.data && typeof firmaRes.data.aktif === "boolean") {
-        firma_aktif = firmaRes.data.aktif;
+      if (firma && typeof firma.aktif === "boolean") {
+        firma_aktif = firma.aktif;
       }
     }
 
