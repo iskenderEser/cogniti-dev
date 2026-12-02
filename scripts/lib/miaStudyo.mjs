@@ -3,15 +3,19 @@
 // - Başlık ve bölümleri ayrı okuyup araya milisaniyesi tam gerçek sessizlik ekler.
 // - Parantez içlerini (/with-timestamps karakter zaman damgalarıyla) tonlamayı
 //   kırmadan yumuşak geçişle -4 dB alçaltır.
+// - Her bölümü SHA-256 anahtarıyla /tmp/cogniti-mia-cache altında saklar;
+//   tek bir bölüm değiştiğinde diğer bölümler bit-birebir önbellekten gelir.
 
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const FFMPEG = "/opt/homebrew/bin/ffmpeg";
 const MIA_VOICE_ID = process.env.ELEVENLABS_BIBLIO_VOICE_ID?.trim() || "PdYVUd1CAGSXsTvZZTNn";
 const ELEVEN_MODEL = process.env.ELEVENLABS_BIBLIO_MODEL_ID?.trim() || "eleven_multilingual_v2";
+const ONBELLEK_DIZINI = join(tmpdir(), "cogniti-mia-cache");
 
 /**
  * Metindeki (parantez içi) aralıkları çıkarır ve parantezsiz düz metindeki
@@ -38,7 +42,6 @@ export function parantezAraliklariniCoz(hamMetin) {
   duzMetin += hamMetin.slice(sonIndeks);
   const temiz = duzMetin.replace(/[ \t]{2,}/g, " ").trim();
 
-  // Boşluk normalizasyonu sonrası her parantez metnini düz metinde kesin konumla eşle.
   const eslesmis = [];
   let aramaBas = 0;
   for (const a of araliklar) {
@@ -51,7 +54,6 @@ export function parantezAraliklariniCoz(hamMetin) {
   return { temizMetin: temiz, araliklar: eslesmis };
 }
 
-/** ElevenLabs alignment verisinden saniye cinsinden [t0, t1] aralıkları çıkarır. */
 function zamanAraliklariniBul(alignment, araliklar) {
   if (!alignment || !Array.isArray(alignment.characters) || araliklar.length === 0) return [];
   const hizaliMetin = alignment.characters.join("");
@@ -74,7 +76,6 @@ function zamanAraliklariniBul(alignment, araliklar) {
   return zamanlar;
 }
 
-/** Yumuşak rampalı (60ms) ffmpeg volume ifadesi üretir (-4 dB ≈ 0.631). */
 function hacimFiltresiOlustur(zamanlar, hedefKazanc = 0.631, rampaSn = 0.06) {
   if (zamanlar.length === 0) return null;
   const fark = (1 - hedefKazanc).toFixed(4);
@@ -88,7 +89,6 @@ function hacimFiltresiOlustur(zamanlar, hedefKazanc = 0.631, rampaSn = 0.06) {
     const b = t0.toFixed(3);
     const c = t1.toFixed(3);
     const d = (t1 + rampaSn).toFixed(3);
-    // [a,b] yumuşak iniş -> [b,c] -4 dB sabit -> [c,d] yumuşak çıkış
     ifade =
       `if(between(t,${a},${b}),1-${fark}*(t-${a})/${r},` +
       `if(between(t,${b},${c}),${kazanc},` +
@@ -104,9 +104,9 @@ async function elevenlabsBolumUret({ apiKey, metin, oncekiMetin, sonrakiMetin, b
     model_id: ELEVEN_MODEL,
     language_code: "tr",
     voice_settings: {
-      stability: baslikMi ? 0.68 : 0.56,
+      stability: baslikMi ? 0.80 : 0.56,
       similarity_boost: 0.78,
-      style: baslikMi ? 0.12 : 0.16,
+      style: baslikMi ? 0.0 : 0.16,
       use_speaker_boost: true,
     },
     ...(oncekiMetin ? { previous_text: oncekiMetin } : {}),
@@ -137,11 +137,13 @@ async function elevenlabsBolumUret({ apiKey, metin, oncekiMetin, sonrakiMetin, b
 }
 
 /**
- * Bölümler dizisinden (her biri { metin, sonraEsSn?, baslikMi? }) tek bir
- * stüdyo MP3 üretir ve Uint8Array döner.
+ * Bölümler dizisinden (her biri { metin, sonraEsSn?, baslikMi?, baslikBaglam? })
+ * tek bir stüdyo MP3 üretir ve Uint8Array döner.
+ * Değişmeyen bölümler /tmp/cogniti-mia-cache üzerinden bit-birebir korunur.
  */
 export async function miaStudyoMp3Uret({ apiKey, bolumler, parantezKazanc = 0.631 }) {
   if (!apiKey) throw new Error("ELEVENLABS_API_KEY eksik.");
+  mkdirSync(ONBELLEK_DIZINI, { recursive: true });
   const gecici = mkdtempSync(join(tmpdir(), "cogniti-mia-"));
 
   try {
@@ -150,31 +152,56 @@ export async function miaStudyoMp3Uret({ apiKey, bolumler, parantezKazanc = 0.63
 
     for (let i = 0; i < bolumler.length; i++) {
       const b = bolumler[i];
-      const { mp3Baytlar, parantezZamanlari } = await elevenlabsBolumUret({
-        apiKey,
-        metin: b.metin,
-        oncekiMetin: b.baslikMi ? undefined : temizMetinler[i - 1],
-        sonrakiMetin: b.baslikMi ? undefined : temizMetinler[i + 1],
-        baslikMi: Boolean(b.baslikMi),
-      });
+      const oncekiMetin = b.baslikMi ? (b.baslikBaglam ?? undefined) : temizMetinler[i - 1];
+      const sonrakiMetin = b.baslikMi ? undefined : temizMetinler[i + 1];
 
-      const hamMp3 = join(gecici, `b_${i}.mp3`);
-      const islenmisWav = join(gecici, `b_${i}.wav`);
-      writeFileSync(hamMp3, mp3Baytlar);
+      const anahtar = createHash("sha256")
+        .update(
+          JSON.stringify({
+            v: 2,
+            voice: MIA_VOICE_ID,
+            model: ELEVEN_MODEL,
+            metin: b.metin,
+            baslikMi: Boolean(b.baslikMi),
+            oncekiMetin: oncekiMetin ?? null,
+            sonrakiMetin: sonrakiMetin ?? null,
+            parantezKazanc,
+          })
+        )
+        .digest("hex")
+        .slice(0, 24);
 
-      const hacimFiltre = hacimFiltresiOlustur(parantezZamanlari, parantezKazanc);
-      if (parantezZamanlari.length > 0) {
-        console.log(
-          `    · Parantez hacim düşürme (-4 dB):`,
-          parantezZamanlari.map((z) => `"${z.metin}" (${z.t0.toFixed(2)}s–${z.t1.toFixed(2)}s)`).join(", ")
-        );
+      const onbellekWav = join(ONBELLEK_DIZINI, `${anahtar}.wav`);
+
+      if (existsSync(onbellekWav)) {
+        console.log(`    · Bölüm ${i + 1} önbellekten korundu (${temizMetinler[i].slice(0, 40)}...)`);
+        wavParcalar.push(onbellekWav);
+      } else {
+        const { mp3Baytlar, parantezZamanlari } = await elevenlabsBolumUret({
+          apiKey,
+          metin: b.metin,
+          oncekiMetin,
+          sonrakiMetin,
+          baslikMi: Boolean(b.baslikMi),
+        });
+
+        const hamMp3 = join(gecici, `b_${i}.mp3`);
+        writeFileSync(hamMp3, mp3Baytlar);
+
+        const hacimFiltre = hacimFiltresiOlustur(parantezZamanlari, parantezKazanc);
+        if (parantezZamanlari.length > 0) {
+          console.log(
+            `    · Parantez hacim düşürme (-4 dB):`,
+            parantezZamanlari.map((z) => `"${z.metin}" (${z.t0.toFixed(2)}s–${z.t1.toFixed(2)}s)`).join(", ")
+          );
+        }
+
+        const args = ["-y", "-i", hamMp3, "-ar", "44100", "-ac", "1"];
+        if (hacimFiltre) args.push("-af", hacimFiltre);
+        args.push("-c:a", "pcm_s16le", onbellekWav);
+        execFileSync(FFMPEG, args, { stdio: "pipe" });
+        wavParcalar.push(onbellekWav);
       }
-
-      const args = ["-y", "-i", hamMp3, "-ar", "44100", "-ac", "1"];
-      if (hacimFiltre) args.push("-af", hacimFiltre);
-      args.push("-c:a", "pcm_s16le", islenmisWav);
-      execFileSync(FFMPEG, args, { stdio: "pipe" });
-      wavParcalar.push(islenmisWav);
 
       const esSn = Number(b.sonraEsSn ?? 0);
       if (esSn > 0) {
