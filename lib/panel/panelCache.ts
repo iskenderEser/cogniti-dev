@@ -16,6 +16,7 @@ export interface PanelFlags {
   ccAcik: boolean;
   eclubAcik: boolean;
   eczanemAcik: boolean;
+  kutuphaneAcik: boolean;
   firmaLogoUrl?: string | null;
   ogrenmePlatformuAktif?: boolean;
 }
@@ -49,6 +50,7 @@ export const VARSAYILAN_FLAGS: PanelFlags = {
   ccAcik: false,
   eclubAcik: false,
   eczanemAcik: false,
+  kutuphaneAcik: false,
   firmaLogoUrl: null,
   ogrenmePlatformuAktif: false,
 };

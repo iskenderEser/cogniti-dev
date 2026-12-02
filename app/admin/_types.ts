@@ -23,6 +23,7 @@ export interface Firma {
   cc_aktif: boolean;
   eclub_aktif: boolean;
   eczanem_aktif: boolean;
+  kutuphane_aktif?: boolean;
   logo_url?: string | null;
   ogrenme_platformu_aktif?: boolean;
   son_export_at: string | null;

@@ -8,6 +8,8 @@ import { rolCozucu } from "@/lib/utils/rolCozucu";
 import { eclubFirmaRotasiKapsami } from "@/lib/eclub/firmaGezinme";
 import { eclubKisiErisimi } from "@/lib/eclub/kisiErisim";
 import { ECZANEM_KAPALI_MESAJI, eczanemRolErisimi } from "@/lib/eczanem/erisim";
+import { kutuphaneErisimiDogrula } from "@/lib/kutuphane/erisim";
+import { BIBLIO_AD, BIBLIO_ROTA } from "@/lib/kutuphane/marka";
 
 export async function proxy(request: NextRequest) {
   // Agora iş partnerlerinin açık tanıtım/kayıt sayfaları; alt panel yolları bu muafiyete dahil değildir.
@@ -538,6 +540,46 @@ export async function proxy(request: NextRequest) {
           return NextResponse.redirect(new URL(icUygulamaDali ? "/profil" : "/eczanem/kapali", request.url));
         }
       }
+    }
+  }
+  // -------------------------------------------------------------------------
+
+  // --- Biblio (Tıbbi Bilgi Kütüphanesi) bekçisi -----------------------------
+  // /kutuphane ve /kutuphane/api/* yalnızca Biblio erişimi açık kullanıcılara
+  // açıktır: Cogniti admini her zaman; iç kullanıcı kendi firmasında aktif +
+  // kutuphane_aktif; E-Club kişisi en az bir aktif + eclub_aktif + kutuphane_aktif
+  // bağlı firmada. Eczanem müşterileri (musteri) kesinlikle engellenir.
+  if (pathname === BIBLIO_ROTA || pathname.startsWith(`${BIBLIO_ROTA}/`)) {
+    const kApiYolu = pathname.includes("/api/") || pathname.endsWith("/api");
+
+    if (!user) {
+      if (kApiYolu) {
+        return NextResponse.json({ error: "Oturum açmanız gerekiyor." }, { status: 401 });
+      }
+      return NextResponse.redirect(new URL("/login", request.url));
+    }
+
+    const kutuphaneSupabase = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!
+    );
+    const erisim = await kutuphaneErisimiDogrula(kutuphaneSupabase, user.id);
+
+    if (!erisim.ok) {
+      if (kApiYolu) {
+        return NextResponse.json({ error: erisim.hata }, { status: erisim.durum });
+      }
+      return NextResponse.redirect(new URL("/profil", request.url));
+    }
+
+    if (!erisim.acik) {
+      if (kApiYolu) {
+        return NextResponse.json({ error: `${BIBLIO_AD} erişiminiz bulunmuyor.` }, { status: 403 });
+      }
+      if (erisim.musteriMi) {
+        return NextResponse.redirect(new URL("/eczanem", request.url));
+      }
+      return panelBaslangicinaDon(kutuphaneSupabase, erisim.rol || undefined);
     }
   }
   // -------------------------------------------------------------------------

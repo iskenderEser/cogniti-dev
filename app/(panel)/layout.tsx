@@ -43,6 +43,7 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
   const router = useRouter();
   const pathname = usePathname();
   const vivaYolu = pathname === "/viva" || pathname.startsWith("/viva/");
+  const kutuphaneYolu = pathname === "/kutuphane" || pathname.startsWith("/kutuphane/");
   const { kullanici, yukleniyor, cikisYap } = useAuth();
   const kullaniciId = kullanici?.id ?? null;
 
@@ -62,9 +63,9 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
   useEffect(() => {
     if (yukleniyor) return;
     if (!kullanici) { router.replace(vivaYolu ? `/login?viva=${encodeURIComponent(pathname + window.location.search)}` : "/login"); return; }
-    if (rolKucu === "admin" && !vivaYolu) { router.replace("/admin"); return; }
+    if (rolKucu === "admin" && !vivaYolu && !kutuphaneYolu) { router.replace("/admin"); return; }
     if (kullanici.kimlik_turu === "musteri") { router.replace("/eczanem"); return; }
-  }, [kullanici, yukleniyor, rolKucu, router, vivaYolu, pathname]);
+  }, [kullanici, yukleniyor, rolKucu, router, vivaYolu, kutuphaneYolu, pathname]);
 
   // Kullanıcı değiştiğinde veya oturum doğrulandığında kullanıcının kendi önbelleğini yükle
   useEffect(() => {
@@ -100,6 +101,7 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
           ccAcik: data.profil.cc_aktif === true,
           eclubAcik: data.profil.eclub_aktif === true,
           eczanemAcik: data.profil.eczanem_aktif === true,
+          kutuphaneAcik: data.profil.kutuphane_aktif === true,
           firmaLogoUrl: data.profil.logo_url ?? null,
           ogrenmePlatformuAktif: data.profil.ogrenme_platformu_aktif === true,
         };
@@ -229,6 +231,7 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
     ccAcik: flags.ccAcik || (userCache?.flags.ccAcik ?? false),
     eclubAcik: flags.eclubAcik || (userCache?.flags.eclubAcik ?? false),
     eczanemAcik: flags.eczanemAcik || (userCache?.flags.eczanemAcik ?? false),
+    kutuphaneAcik: flags.kutuphaneAcik || (userCache?.flags.kutuphaneAcik ?? false),
     firmaLogoUrl: flags.firmaLogoUrl ?? userCache?.flags.firmaLogoUrl ?? null,
     ogrenmePlatformuAktif: flags.ogrenmePlatformuAktif || (userCache?.flags.ogrenmePlatformuAktif ?? false),
   };
@@ -261,6 +264,7 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
         agoraGoster: !isEclubKisi && AGORA_GOREN_ROLLER.includes(rolKucu),
         vivaGoster: isEclubKisi ? etkinFlags.eclubAcik && etkinFirmalar.length > 0 : TUM_ROLLER.includes(rolKucu),
         bolisGoster: true,
+        biblioGoster: rolKucu === "admin" || etkinFlags.kutuphaneAcik,
         anaSayfaYolu,
         bilgiPilleri: !isEclubKisi && URETICI_ROLLER.includes(rolKucu) ? [] : undefined,
         eclubStorePuani: isEclubKisi && etkinFlags.eclubAcik ? etkinEclubStorePuani : null,

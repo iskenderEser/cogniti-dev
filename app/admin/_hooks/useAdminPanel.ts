@@ -13,6 +13,7 @@ import { useAuth } from "@/app/providers/AuthProvider";
 import { useHataMesaji } from "@/components/HataMesaji";
 import { SUREC2_TOAST } from "@/lib/bildirimler/toastMesajlari";
 import type { Firma, Kullanici, Takim, GirisSecimi, YeniFirmaBilgileri } from "../_types";
+import { BIBLIO_AD } from "@/lib/kutuphane/marka";
 import { ADMIN_ROLLER, FIRMA_ADMIN_ROLU } from "@/lib/utils/roller";
 
 export function useAdminPanel(istenenFirmaId: string | null = null) {
@@ -247,6 +248,33 @@ export function useAdminPanel(istenenFirmaId: string | null = null) {
     }
   };
 
+  // Firmanın Biblio (Tıbbi Bilgi Kütüphanesi) erişimini aç/kapat (PATCH /admin/api/firmalar/[firma_id]).
+  const handleKutuphaneToggle = async (f: Firma) => {
+    try {
+      const yeniDurum = !(f.kutuphane_aktif === true);
+      const res = await fetch(`/admin/api/firmalar/${f.firma_id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kutuphane_aktif: yeniDurum }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        hata(data.hata ?? `${BIBLIO_AD} durumu güncellenemedi.`, data.adim, data.detay);
+        return;
+      }
+      basari(data.mesaj ?? (yeniDurum ? `${BIBLIO_AD} açıldı.` : `${BIBLIO_AD} kapatıldı.`));
+      const guncellenenFirma: Firma = data.firma;
+      setFirmalar(prev =>
+        prev.map(x => (x.firma_id === f.firma_id ? { ...x, ...guncellenenFirma } : x))
+      );
+      setSeciliFirma(prev =>
+        prev && prev.firma_id === f.firma_id ? { ...prev, ...guncellenenFirma } : prev
+      );
+    } catch (err) {
+      hata(`${BIBLIO_AD} durumu güncellenemedi — bağlantı hatası.`, "handleKutuphaneToggle", String(err));
+    }
+  };
+
   // Firmanın aktif/pasif durumunu değiştir (PATCH /admin/api/firmalar/[firma_id])
   // Pasif firma → o firmanın tüm kullanıcıları giriş yapamaz (login kontrolü).
   const handleFirmaToggle = async (f: Firma) => {
@@ -417,6 +445,7 @@ export function useAdminPanel(istenenFirmaId: string | null = null) {
     handleCcToggle,
     handleEclubToggle,
     handleEczanemToggle,
+    handleKutuphaneToggle,
     handleFirmaToggle,
     handleLogoGuncelle,
     firmaBilgileriniYansit,

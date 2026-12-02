@@ -136,27 +136,25 @@ export async function PUT(
 }
 
 // PATCH — firmanın durum bayraklarını günceller.
-// Body (en az biri): { hbstore_aktif?: boolean, aktif?: boolean, cc_aktif?: boolean, eclub_aktif?: boolean }
+// Body (en az biri): { hbstore_aktif?: boolean, aktif?: boolean, cc_aktif?: boolean, eclub_aktif?: boolean, eczanem_aktif?: boolean, kutuphane_aktif?: boolean }
 //   - hbstore_aktif: HBStore mağazası açık/kapalı
 //   - aktif: firma sisteme erişimi açık/kapalı (pasif → kullanıcılar giriş yapamaz)
 //   - cc_aktif: Challenge Club açık/kapalı
 //   - eclub_aktif: E-Club açık/kapalı
+//   - kutuphane_aktif: Biblio (Tıbbi Bilgi Kütüphanesi) açık/kapalı (yalnız Cogniti admini değiştirebilir)
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ firma_id: string }> }
 ) {
   try {
     const { firma_id } = await params;
-    const kontrol = await firmaYonetimIslemKontrol(firma_id);
-    if (!kontrol.gecerli) return kontrol.yanit;
-
-
     if (!firma_id) return validasyonHatasi("firma_id zorunludur.", ["firma_id"]);
 
-    const adminSupabase = createAdminClient();
+    const okumaKontrol = await firmaYonetimOkumaKontrol(firma_id);
+    if (!okumaKontrol.gecerli) return okumaKontrol.yanit;
 
     const body = await request.json();
-    const { hbstore_aktif, aktif, cc_aktif, eclub_aktif, eczanem_aktif, logo_url, ogrenme_platformu_aktif } = body;
+    const { hbstore_aktif, aktif, cc_aktif, eclub_aktif, eczanem_aktif, kutuphane_aktif, logo_url, ogrenme_platformu_aktif } = body;
 
     // Güncellenecek alanları topla (yalnızca gönderilenler)
     const guncelleme: Record<string, unknown> = {};
@@ -165,15 +163,28 @@ export async function PATCH(
     if (typeof cc_aktif === "boolean") guncelleme.cc_aktif = cc_aktif;
     if (typeof eclub_aktif === "boolean") guncelleme.eclub_aktif = eclub_aktif;
     if (typeof eczanem_aktif === "boolean") guncelleme.eczanem_aktif = eczanem_aktif;
+    if (typeof kutuphane_aktif === "boolean") guncelleme.kutuphane_aktif = kutuphane_aktif;
     if (typeof logo_url === "string" || logo_url === null) guncelleme.logo_url = logo_url;
     if (typeof ogrenme_platformu_aktif === "boolean") guncelleme.ogrenme_platformu_aktif = ogrenme_platformu_aktif;
 
     if (Object.keys(guncelleme).length === 0) {
       return validasyonHatasi(
-        "Güncellenecek alan yok. hbstore_aktif, aktif, cc_aktif, eclub_aktif, eczanem_aktif, logo_url veya ogrenme_platformu_aktif (true/false) gönderin.",
-        ["hbstore_aktif", "aktif", "cc_aktif", "eclub_aktif", "eczanem_aktif", "logo_url", "ogrenme_platformu_aktif"]
+        "Güncellenecek alan yok. hbstore_aktif, aktif, cc_aktif, eclub_aktif, eczanem_aktif, kutuphane_aktif, logo_url veya ogrenme_platformu_aktif (true/false) gönderin.",
+        ["hbstore_aktif", "aktif", "cc_aktif", "eclub_aktif", "eczanem_aktif", "kutuphane_aktif", "logo_url", "ogrenme_platformu_aktif"]
       );
     }
+
+    // Biblio firma erişimi yalnız Cogniti merkezi admini tarafından açılıp kapatılabilir.
+    if ("kutuphane_aktif" in guncelleme && okumaKontrol.firmaAdmin) {
+      return hataYaniti("Biblio erişimini yalnız Cogniti yöneticisi değiştirebilir.", "PATCH /admin/api/firmalar/[firma_id] — kutuphane_aktif yetki", null, 403);
+    }
+    const yalnizKutuphane = Object.keys(guncelleme).length === 1 && "kutuphane_aktif" in guncelleme;
+    if (!yalnizKutuphane) {
+      const kontrol = await firmaYonetimIslemKontrol(firma_id);
+      if (!kontrol.gecerli) return kontrol.yanit;
+    }
+
+    const adminSupabase = createAdminClient();
 
     // Eczanem yalnız aynı firmanın E-Club'ı açıkken açılabilir.
     if (guncelleme.eczanem_aktif === true && guncelleme.eclub_aktif === false) {
@@ -237,6 +248,8 @@ export async function PATCH(
       mesaj = guncelleme.eclub_aktif ? "E-Club açıldı." : "E-Club kapatıldı.";
     } else if (tekAlan && "eczanem_aktif" in guncelleme) {
       mesaj = guncelleme.eczanem_aktif ? "Eczanem açıldı." : "Eczanem kapatıldı.";
+    } else if (tekAlan && "kutuphane_aktif" in guncelleme) {
+      mesaj = guncelleme.kutuphane_aktif ? "Biblio açıldı." : "Biblio kapatıldı.";
     } else if (tekAlan && "ogrenme_platformu_aktif" in guncelleme) {
       mesaj = guncelleme.ogrenme_platformu_aktif ? "Öğrenme platformu rozeti açıldı." : "Öğrenme platformu rozeti kapatıldı.";
     } else if (tekAlan && "logo_url" in guncelleme) {

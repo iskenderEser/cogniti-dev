@@ -1,6 +1,7 @@
 // app/admin/_constants.ts
 
 import type { CSSProperties } from "react";
+import { BIBLIO_AD } from "@/lib/kutuphane/marka";
 import { TUM_ROLLER, ADMIN_ROLLER } from "@/lib/utils/roller";
 
 // B-31: yerel rol kopyası kalktı — tek kaynaktan (roller.ts) türetilir;
@@ -101,7 +102,8 @@ export type ModulSekmeId =
   | "cclub"
   | "eclub"
   | "eczanem"
-  | "firmastore";
+  | "firmastore"
+  | "kutuphane";
 
 // Sekme grupları (İskender kararı, 17.07.2026): takım/bölge ve ürün/teknik
 // MODÜL değil, firmanın KURULUŞ TANIMLARIDIR (organizasyon şeması firmanın
@@ -127,9 +129,10 @@ export const MODUL_SEKMELERI: ModulSekme[] = [
   { id: "eclub", etiket: "E-Club", grup: "modul", firmaAdminGorur: true },
   { id: "eczanem", etiket: "Eczanem", grup: "modul", firmaAdminGorur: true },
   { id: "firmastore", etiket: "FirmaStore", grup: "modul", firmaAdminGorur: true },
+  { id: "kutuphane", etiket: BIBLIO_AD, grup: "modul", firmaAdminGorur: false },
 ];
 
-export type GlobalBolumId = "uyelik-basvurulari" | "partnerler" | "hbstore" | "eclubstore" | "uretim" | "sistem" | "bannerlar" | "sosyal-linkler" | "veri-sil";
+export type GlobalBolumId = "uyelik-basvurulari" | "partnerler" | "hbstore" | "eclubstore" | "uretim" | "sistem" | "bannerlar" | "sosyal-linkler" | "veri-sil" | "kutuphane";
 
 export interface GlobalBolum {
   id: GlobalBolumId;
@@ -138,6 +141,7 @@ export interface GlobalBolum {
 }
 
 export const GLOBAL_BOLUMLER: GlobalBolum[] = [
+  { id: "kutuphane", etiket: BIBLIO_AD, firmaAdminGorur: false },
   { id:"bannerlar", etiket:"Cogniti Bannerları", firmaAdminGorur:false },
   { id: "sosyal-linkler", etiket: "Sosyal Medya ve Link Ekleme", firmaAdminGorur: false },
   { id: "hbstore", etiket: "FirmaStore Çek Yönetimi", firmaAdminGorur: false },

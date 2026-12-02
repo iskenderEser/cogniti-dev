@@ -1,7 +1,7 @@
 // app/profil/api/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
-import { TUKETICI_ROLLER } from "@/lib/utils/roller";
+import { ADMIN_ROLLER, TUKETICI_ROLLER } from "@/lib/utils/roller";
 import { hataYaniti, sunucuHatasi, yetkiHatasi, isKuraluHatasi } from "@/lib/utils/hataIsle";
 import { haftaBaslangici, ayBaslangici, yilBaslangici, aktifPeriyot } from "@/lib/zaman/kontrol";
 import { rolCozucu } from "@/lib/utils/rolCozucu";
@@ -65,6 +65,7 @@ export async function GET() {
           cc_aktif: false,
           eclub_aktif: eclubErisim.eclub_aktif,
           eczanem_aktif: eclubErisim.eczanem_aktif,
+          kutuphane_aktif: eclubErisim.kutuphane_aktif,
         },
         eclub_firmalar: aktifFirmalar,
         eclub_navbar_ozet: { store_puani: null },
@@ -82,11 +83,12 @@ export async function GET() {
 
     if (kullaniciError || !kullanici) return hataYaniti("Kullanıcı bilgisi alınamadı.", "v_kullanici_detay SELECT", kullaniciError);
 
-    // Firmanın HBStore, Challenge Club, E-Club ve Eczanem açık/kapalı durumu — Navbar ve ilgili yüzeyler bunu okur
+    // Firmanın HBStore, Challenge Club, E-Club, Eczanem ve Biblio açık/kapalı durumu — Navbar ve ilgili yüzeyler bunu okur
     let hbstore_aktif = false;
     let cc_aktif = false;
     let eclub_aktif = false;
     let eczanem_aktif = false;
+    let kutuphane_aktif = ADMIN_ROLLER.includes(rol);
     let logo_url: string | null = null;
     let ogrenme_platformu_aktif = false;
     if (kullanici.firma_id) {
@@ -99,11 +101,12 @@ export async function GET() {
       cc_aktif = firma?.cc_aktif ?? false;
       eclub_aktif = firma?.eclub_aktif ?? false;
       eczanem_aktif = eclub_aktif && firma?.eczanem_aktif === true;
+      kutuphane_aktif = ADMIN_ROLLER.includes(rol) || (firma?.aktif !== false && firma?.kutuphane_aktif === true);
       logo_url = firma?.logo_url ?? null;
       ogrenme_platformu_aktif = firma?.ogrenme_platformu_aktif ?? false;
     }
 
-    const profilTemel = { ...kullanici, hbstore_aktif, cc_aktif, eclub_aktif, eczanem_aktif, logo_url, ogrenme_platformu_aktif };
+    const profilTemel = { ...kullanici, hbstore_aktif, cc_aktif, eclub_aktif, eczanem_aktif, kutuphane_aktif, logo_url, ogrenme_platformu_aktif };
 
     if (!TUKETICI_ROLLER.includes(rol)) {
       return NextResponse.json({ profil: profilTemel }, { status: 200 });

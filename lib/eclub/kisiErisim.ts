@@ -8,6 +8,7 @@ interface EclubFirmaModulSatiri {
   aktif: boolean | null;
   eclub_aktif: boolean | null;
   eczanem_aktif: boolean | null;
+  kutuphane_aktif?: boolean | null;
 }
 
 export interface EclubKisiErisimSonucu {
@@ -23,6 +24,7 @@ export interface EclubKisiErisimSonucu {
   firmalar: EclubFirmaModulSatiri[];
   eclub_aktif: boolean;
   eczanem_aktif: boolean;
+  kutuphane_aktif: boolean;
 }
 
 export function eclubKisiModulDurumu(firmalar: EclubFirmaModulSatiri[]) {
@@ -31,6 +33,7 @@ export function eclubKisiModulDurumu(firmalar: EclubFirmaModulSatiri[]) {
   return {
     eclub_aktif: eclubFirmalari.length > 0,
     eczanem_aktif: eclubFirmalari.some((firma) => firma.eczanem_aktif === true),
+    kutuphane_aktif: eclubFirmalari.some((firma) => firma.kutuphane_aktif === true),
   };
 }
 
@@ -45,7 +48,7 @@ export async function eclubKisiErisimi(
     .eq("auth_user_id", authUserId)
     .maybeSingle();
   if (kisiError) throw new Error(`eclub_kisiler SELECT: ${kisiError.message}`);
-  if (!kisi) return { kisi: null, eczane_idler: [], firmalar: [], eclub_aktif: false, eczanem_aktif: false };
+  if (!kisi) return { kisi: null, eczane_idler: [], firmalar: [], eclub_aktif: false, eczanem_aktif: false, kutuphane_aktif: false };
 
   const { data: kisiBaglari, error: bagError } = await supabase
     .from("eclub_kisi_eczane")
@@ -56,7 +59,7 @@ export async function eclubKisiErisimi(
 
   const eczaneIdler = [...new Set((kisiBaglari ?? []).map((bag) => bag.eczane_id))];
   if (eczaneIdler.length === 0) {
-    return { kisi, eczane_idler: [], firmalar: [], eclub_aktif: false, eczanem_aktif: false };
+    return { kisi, eczane_idler: [], firmalar: [], eclub_aktif: false, eczanem_aktif: false, kutuphane_aktif: false };
   }
 
   const { data: firmaBaglari, error: firmaBagError } = await supabase
@@ -68,7 +71,7 @@ export async function eclubKisiErisimi(
 
   const firmaIdler = [...new Set((firmaBaglari ?? []).map((bag) => bag.firma_id))];
   if (firmaIdler.length === 0) {
-    return { kisi, eczane_idler: eczaneIdler, firmalar: [], eclub_aktif: false, eczanem_aktif: false };
+    return { kisi, eczane_idler: eczaneIdler, firmalar: [], eclub_aktif: false, eczanem_aktif: false, kutuphane_aktif: false };
   }
 
   const { data: firmalar, error: firmaError } = await supabase

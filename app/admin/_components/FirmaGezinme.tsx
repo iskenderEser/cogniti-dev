@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Handshake, Building2, ChevronDown, ChevronRight, ClipboardList, Factory, ImageIcon, Plus, Settings2, Share2, Store, Ticket, Trash2, X, LogOut } from "lucide-react";
+import { BookOpen, Handshake, Building2, ChevronDown, ChevronRight, ClipboardList, Factory, ImageIcon, Plus, Settings2, Share2, Store, Ticket, Trash2, X, LogOut } from "lucide-react";
 import { PARTNER_SAYFALARI, type PartnerSayfasi, type PartnerFirmaOzeti } from "@/lib/agora/partnerFirmaYonetimi";
 import type { Firma } from "../_types";
 import type { GlobalBolumId, ModulSekmeId } from "../_constants";
 import { platformBannerFirmasi } from "@/lib/eclub/banner";
+import { BIBLIO_AD } from "@/lib/kutuphane/marka";
 import styles from "../admin.module.css";
 import { Dialog } from "radix-ui";
 import { FATURA_BOLUMLERI, FATURA_KALEMLERI, FATURA_SAYFALARI, faturaSayfasiBilgisi, type FaturaSayfasi } from "@/lib/admin/faturaSayfalari";
@@ -44,6 +45,7 @@ export const FIRMA_SAYFALARI: Record<FirmaSayfasi, { baslik: string; etiket?: st
   "eczanem-cek-yonetimi": { baslik: "Eczanem Çek Yönetimi", grup: "Modüller" },
   eczanem: { baslik: "Erişim ve Üye Yönetimi", grup: "Modüller" },
   firmastore: { baslik: "FirmaStore Çek Yönetimi", grup: "Modüller" },
+  kutuphane: { baslik: BIBLIO_AD, grup: "Modüller" },
   "abonelik-paketleri": { baslik:"Paket Alımları", grup:"Abonelik Yönetimi" },
   "paket-alimlari-kko": { baslik:"Kullandığın Kadar Öde", grup:"Abonelik Yönetimi" },
   "paket-alimlari-esnek": { baslik:"Esnek Paket", grup:"Abonelik Yönetimi" },
@@ -167,6 +169,7 @@ export default function FirmaGezinme(p: Props) {
       <details name={`firma-${firma.firma_id}-ana`} className={styles.group} open={secili && FIRMA_SAYFALARI[p.seciliSayfa].grup === "Modüller"}><summary data-nav-grup="Modüller" className={styles.groupSummary}>Modüller</summary><div className={styles.leaves}>
         {(["tclub", "cclub"] as const).map(buton)}
         {buton("firmastore")}
+        {!p.firmaAdmin && !platformSayfalari && buton("kutuphane")}
         <details name={`firma-${firma.firma_id}-moduller`} className={styles.group} open={secili && (p.seciliSayfa === "eclub" || p.seciliSayfa === "eclub-bannerlar" || p.seciliSayfa === "eclub-uyeler" || p.seciliSayfa === "eclub-puan-tl")}>
           <summary className={styles.groupSummary}>E-Club</summary>
           <div className={styles.leaves}>
@@ -196,6 +199,7 @@ export default function FirmaGezinme(p: Props) {
         <div role="separator" style={{ borderTop: "1px solid var(--tema-kontrol-cizgi)", margin: "6px 0" }} />
         <button type="button" className={styles.navButton} aria-current={p.globalBolum === "uyelik-basvurulari" ? "page" : undefined} onClick={() => { p.onKapat(); p.onGlobalSec("uyelik-basvurulari"); }}><ClipboardList aria-hidden="true" />Firma Üyelik Başvuruları</button>
         <button type="button" className={styles.navButton} aria-current={p.globalBolum === "uretim" ? "page" : undefined} onClick={() => { p.onKapat(); p.onGlobalSec("uretim"); }}><Factory />İçerik Üretimi</button>
+        <button type="button" className={styles.navButton} aria-current={p.globalBolum === "kutuphane" ? "page" : undefined} onClick={() => { p.onKapat(); p.onGlobalSec("kutuphane"); }}><BookOpen />{BIBLIO_AD}</button>
         <button type="button" className={styles.navButton} aria-current={p.globalBolum === "sistem" ? "page" : undefined} onClick={() => { p.onKapat(); p.onGlobalSec("sistem"); }}><Settings2 />Sistem Ayarları</button>
         <button type="button" className={styles.navButton} aria-current={p.globalBolum === "hbstore" ? "page" : undefined} onClick={() => { p.onKapat(); p.onGlobalSec("hbstore"); }}><Store />FirmaStore Çek Yönetimi</button>
         <button type="button" className={styles.navButton} aria-current={p.globalBolum === "eclubstore" ? "page" : undefined} onClick={() => { p.onKapat(); p.onGlobalSec("eclubstore"); }}><Ticket />E-Club Çek Teslimatı</button>
