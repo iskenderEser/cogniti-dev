@@ -115,3 +115,4 @@
 
 .paketTablosu .teklifUsulu { text-align:center; }
 .page .uretimFiyatNotu { margin-top:8px; font-size:12px; font-weight:400; }
+.paketEtiketi { display:inline-block; margin-bottom:7px; padding:2px 10px; border-radius:999px; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--tema-kontrol-eylem); background:color-mix(in srgb,var(--tema-kontrol-eylem) 9%,var(--tema-yuzey)); border:1px solid color-mix(in srgb,var(--tema-kontrol-eylem) 22%,transparent); }

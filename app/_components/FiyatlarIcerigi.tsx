@@ -42,7 +42,7 @@ export default function FiyatlarIcerigi({rol="",kullaniciId=""}:{rol?:string;kul
   </div>
   <div className={styles.sheet}>
    <section className={styles.pay} aria-labelledby="kullandigin-kadar">
-    <div><h2 id="kullandigin-kadar">Kullandığın Kadar Öde</h2><ul className={styles.esnekMaddeler}>
+    <div><span className={styles.paketEtiketi}>PayGo</span><h2 id="kullandigin-kadar">Kullandığın Kadar Öde</h2><ul className={styles.esnekMaddeler}>
      <li><span aria-hidden="true">→</span> Dilediğiniz kadar kullanın.</li>
      <li><span aria-hidden="true">→</span> Kullandığınız kadar faturalanacaktır, unutmayın.</li>
     </ul></div>
@@ -52,7 +52,7 @@ export default function FiyatlarIcerigi({rol="",kullaniciId=""}:{rol?:string;kul
     </div>
    </section>
    <section className={styles.flex} aria-labelledby="esnek-baslik">
-    <div><h2 id="esnek-baslik">Esnek Paket</h2><ul className={styles.esnekMaddeler}>
+    <div><span className={styles.paketEtiketi}>Flexy</span><h2 id="esnek-baslik">Esnek Paket</h2><ul className={styles.esnekMaddeler}>
      <li><span aria-hidden="true">→</span> İhtiyacınız kadar satın alın.</li>
      <li><span aria-hidden="true">→</span> 31 Aralık&apos;a kadar dilediğiniz zaman kullanın.</li>
      <li><span aria-hidden="true">→</span> Satın aldığınız tokenların her ay yüklenmeyeceğini, unutmayın.</li>
@@ -60,7 +60,7 @@ export default function FiyatlarIcerigi({rol="",kullaniciId=""}:{rol?:string;kul
     <div className={styles.paketSagAlan}><EsnekPaketHesaplayici rol={rol} kullaniciId={kullaniciId} /></div>
    </section>
    <section className={styles.packages} aria-labelledby="paketler">
-    <div><h2 id="paketler">Aylık Abonelik Paketleri</h2><ul className={styles.esnekMaddeler}>
+    <div><span className={styles.paketEtiketi}>Eco</span><h2 id="paketler">Aylık Abonelik Paketleri</h2><ul className={styles.esnekMaddeler}>
      <li><span aria-hidden="true">→</span> Tüketiminize uygun paketi seçin.</li>
      <li><span aria-hidden="true">→</span> Sabit fiyat garantisi ile aylık ödeyin.</li>
      <li><span aria-hidden="true">→</span> Kullanmadığınız tokenların bir sonraki aya devrolacağını, unutmayın.</li>
