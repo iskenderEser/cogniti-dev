@@ -544,11 +544,7 @@ export async function proxy(request: NextRequest) {
   }
   // -------------------------------------------------------------------------
 
-  // --- Biblio (Tıbbi Bilgi Kütüphanesi) bekçisi -----------------------------
-  // /kutuphane ve /kutuphane/api/* yalnızca Biblio erişimi açık kullanıcılara
-  // açıktır: Cogniti admini her zaman; iç kullanıcı kendi firmasında aktif +
-  // kutuphane_aktif; E-Club kişisi en az bir aktif + eclub_aktif + kutuphane_aktif
-  // bağlı firmada. Eczanem müşterileri (musteri) kesinlikle engellenir.
+  // --- Biblio (/kutuphane) bekçisi ------------------------------------------
   if (pathname === BIBLIO_ROTA || pathname.startsWith(`${BIBLIO_ROTA}/`)) {
     const kApiYolu = pathname.includes("/api/") || pathname.endsWith("/api");
 

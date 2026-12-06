@@ -141,7 +141,7 @@ export async function PUT(
 //   - aktif: firma sisteme erişimi açık/kapalı (pasif → kullanıcılar giriş yapamaz)
 //   - cc_aktif: Challenge Club açık/kapalı
 //   - eclub_aktif: E-Club açık/kapalı
-//   - kutuphane_aktif: Biblio (Tıbbi Bilgi Kütüphanesi) açık/kapalı (yalnız Cogniti admini değiştirebilir)
+//   - kutuphane_aktif: Biblio açık/kapalı (yalnız Cogniti admini değiştirebilir)
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ firma_id: string }> }

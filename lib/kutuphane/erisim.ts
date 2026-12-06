@@ -1,9 +1,9 @@
 // lib/kutuphane/erisim.ts
-// Biblio (Tıbbi Bilgi Kütüphanesi) sunucu erişim denetleyicisi.
+// Biblio (/kutuphane) sunucu erişim denetleyicisi.
 //
 // Kurallar:
 //   - Eczanem müşterileri (musteri) hiçbir koşulda erişemez.
-//   - Cogniti admini (aktif) her zaman erişir (yönetim + kullanıcı önizlemesi).
+//   - Cogniti admini (aktif) her zaman erişir.
 //   - Firma iç rolleri (firma_admin hariç): kendi firmasında aktif=true ve kutuphane_aktif=true ise erişir.
 //   - E-Club kişileri (eczacı / teknisyen): en az bir aktif bağlı firmada
 //     aktif=true, eclub_aktif=true ve kutuphane_aktif=true ise erişir.
@@ -85,7 +85,7 @@ export async function kutuphaneErisimiDogrula(
     };
   }
 
-  // Firma admini panel kabuğuna değil yalnız kendi /admin ekranına sınırlandırılmıştır.
+  // Firma admini yalnız kendi /admin ekranına sınırlandırılmıştır.
   if (kimlikTuru === "kullanici" && rol === FIRMA_ADMIN_ROLU) {
     return {
       ok: true,

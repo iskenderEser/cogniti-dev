@@ -65,8 +65,6 @@ import EczanemErisim from "./eczanem/_components/EczanemErisim";
 import EczanemBannerYonetimi from "./eczanem/_components/EczanemBannerYonetimi";
 import EclubBannerYonetimi from "./eclub/_components/EclubBannerYonetimi";
 import UretimAtamaPaneli from "./_components/global/UretimAtamaPaneli";
-import BiblioYonetimi from "./_components/biblio/BiblioYonetimi";
-import { BIBLIO_AD, BIBLIO_ALT_BASLIK } from "@/lib/kutuphane/marka";
 
 import type { GlobalBolumId } from "./_constants";
 import type { Firma } from "./_types";
@@ -87,7 +85,7 @@ function AdminPanelIcerigi() {
   const faturaSayfasi = faturaSayfasiBilgisi(seciliSekme);
   const bolumParametresi = aramaParametreleri.get("bolum")
     ?? (!firmaAdmin && !firmaId && !aramaParametreleri.has("sayfa") ? "yeni-firma" : null);
-  const globalBolum = bolumParametresi && (bolumParametresi !== "uyelik-basvurulari" || oturumKullanicisi?.rol === "admin") && (bolumParametresi !== "kutuphane" || oturumKullanicisi?.rol === "admin") && ["partnerler", "bannerlar", "sosyal-linkler", "sistem", "hbstore", "eclubstore", "veri-sil", "uretim", "kutuphane", "yeni-firma", "uyelik-basvurulari"].includes(bolumParametresi)
+  const globalBolum = bolumParametresi && (bolumParametresi !== "uyelik-basvurulari" || oturumKullanicisi?.rol === "admin") && ["partnerler", "bannerlar", "sosyal-linkler", "sistem", "hbstore", "eclubstore", "veri-sil", "uretim", "yeni-firma", "uyelik-basvurulari"].includes(bolumParametresi)
     ? bolumParametresi as GlobalBolumId | "yeni-firma" : null;
   const admin = useAdminPanel(firmaId);
   const partnerler = usePartnerFirmalari(!firmaAdmin && !!oturumKullanicisi);
@@ -139,7 +137,7 @@ function AdminPanelIcerigi() {
   const saltOkunur = !globalBolum && seciliSekme !== "firma-admin-yonetimi" && seciliSekme !== "kutuphane" && !firmaAdmin && f?.firma_admin_aktif === true;
   const platformSecili = !!f && platformBannerFirmasi(f.firma_id);
   const sayfa = yonetimSayfasiBilgisi(seciliSekme, platformSecili);
-  const globalBaslik = globalBolum ? ({ partnerler:"Cogniti Partner Yönetimi", bannerlar:"Cogniti Bannerları", "sosyal-linkler":"Sosyal Medya ve Link Ekleme", sistem:"Sistem Ayarları", hbstore:"FirmaStore Çek Yönetimi", eclubstore:"E-Club Çek Teslimatı", "veri-sil":"Yayın Toplu/Tekil Silme", uretim:"İçerik Üretimi", kutuphane:`${BIBLIO_AD} — ${BIBLIO_ALT_BASLIK}`, "uyelik-basvurulari":"Firma Üyelik Başvuruları", "yeni-firma":"Yeni Firma Kayıt" }[globalBolum]) : null;
+  const globalBaslik = globalBolum ? ({ partnerler:"Cogniti Partner Yönetimi", bannerlar:"Cogniti Bannerları", "sosyal-linkler":"Sosyal Medya ve Link Ekleme", sistem:"Sistem Ayarları", hbstore:"FirmaStore Çek Yönetimi", eclubstore:"E-Club Çek Teslimatı", "veri-sil":"Yayın Toplu/Tekil Silme", uretim:"İçerik Üretimi", "uyelik-basvurulari":"Firma Üyelik Başvuruları", "yeni-firma":"Yeni Firma Kayıt" }[globalBolum]) : null;
 
   return (
     <FirmaYonetimYetkisi value={saltOkunur}><div className={styles.shell}>
@@ -191,8 +189,6 @@ function AdminPanelIcerigi() {
             <TopluTekilSilPaneli hata={admin.hata} basari={admin.basari} />
           ) : globalBolum === "uretim" ? (
             <UretimAtamaPaneli hata={admin.hata} basari={admin.basari} />
-          ) : globalBolum === "kutuphane" ? (
-            !firmaAdmin && <BiblioYonetimi hata={admin.hata} basari={admin.basari} />
           ) : !f ? (
             <p style={{ fontSize: "13px", color: "var(--tema-yerel-yonetim-yardimci-metin-01)" }}>Soldan bir firma seçin.</p>
           ) : (

@@ -8,7 +8,7 @@
 
 import { useAuth } from "@/app/providers/AuthProvider";
 import { fiyatlariGorebilir } from "@/lib/fiyat/erisim";
-import { BIBLIO_AD, BIBLIO_ALT_BASLIK, BIBLIO_ROTA } from "@/lib/kutuphane/marka";
+import { BIBLIO_AD, BIBLIO_ROTA } from "@/lib/kutuphane/marka";
 import type { PanelNavbarOzet } from "@/lib/panel/panelCache";
 import CognitiLogo from "@/components/marka/CognitiLogo";
 import { useRouter, usePathname } from "next/navigation";
@@ -75,7 +75,7 @@ export interface PanelNavbarProps {
   vivaGoster?: boolean;
   // BOLIS (Sınav Merkezi) kulakçığı tüm panel kullanıcılarında görünür.
   bolisGoster?: boolean;
-  // Biblio (Tıbbi Bilgi Kütüphanesi) kulakçığı firma bazında açık olan yetkili kullanıcılarda görünür.
+  // Biblio kulakçığı firma bazında açık olan yetkili kullanıcılarda görünür.
   biblioGoster?: boolean;
   fiyatlarGoster?: boolean;
   fiyatlarYolu?: string;
@@ -277,7 +277,7 @@ export default function PanelNavbar({
     type="button"
     aria-label={`${BIBLIO_AD} kütüphanesini aç`}
     aria-current={biblioAktif ? "page" : undefined}
-    title={`${BIBLIO_AD} — ${BIBLIO_ALT_BASLIK}`}
+    title={BIBLIO_AD}
     onClick={() => router.push(BIBLIO_ROTA)}
     onMouseEnter={() => setHover("biblio")}
     onMouseLeave={() => setHover(null)}

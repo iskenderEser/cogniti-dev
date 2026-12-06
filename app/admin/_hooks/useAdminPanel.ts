@@ -248,7 +248,7 @@ export function useAdminPanel(istenenFirmaId: string | null = null) {
     }
   };
 
-  // Firmanın Biblio (Tıbbi Bilgi Kütüphanesi) erişimini aç/kapat (PATCH /admin/api/firmalar/[firma_id]).
+  // Firmanın Biblio erişimini aç/kapat (PATCH /admin/api/firmalar/[firma_id]).
   const handleKutuphaneToggle = async (f: Firma) => {
     try {
       const yeniDurum = !(f.kutuphane_aktif === true);

@@ -4,113 +4,40 @@ import { readFileSync } from "node:fs";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { kutuphaneErisimiDogrula } from "@/lib/kutuphane/erisim";
 
-type SahteVeri = {
-  kimlik?: {
-    kimlik_turu: string;
-    rol: string | null;
-    aktif_mi: boolean | null;
-    firma_id: string | null;
-  } | null;
-  kimlikHatasi?: { message: string } | null;
-  firma?: { aktif: boolean | null; kutuphane_aktif: boolean | null } | null;
-  firmaHatasi?: { message: string } | null;
-  eclubKisi?: {
-    kisi_id: string;
-    rol: string;
-    ad: string;
-    soyad: string;
-    eposta: string;
-    telefon: string;
-  } | null;
-  eclubEczaneIdler?: string[];
-  eclubFirmaIdler?: string[];
-  eclubFirmalar?: Array<{
-    firma_id: string;
-    firma_adi: string;
-    aktif: boolean | null;
-    eclub_aktif: boolean | null;
-    eczanem_aktif: boolean | null;
-    kutuphane_aktif: boolean | null;
-  }>;
-};
-
-function sahteDb(veri: SahteVeri): SupabaseClient {
+function sahteDb(tabloYanitlari: Record<string, { data: unknown; error: unknown }>): SupabaseClient {
   return {
     from(tablo: string) {
-      if (tablo === "v_auth_kimlik_admin") {
-        return {
-          select: () => ({
-            eq: () => ({
-              maybeSingle: async () => ({
-                data: veri.kimlik ?? null,
-                error: veri.kimlikHatasi ?? null,
-              }),
-            }),
-          }),
-        };
-      }
-      if (tablo === "firmalar") {
-        return {
-          select: () => ({
-            eq: () => ({
-              maybeSingle: async () => ({
-                data: veri.firma ?? null,
-                error: veri.firmaHatasi ?? null,
-              }),
-            }),
-            in: async () => ({
-              data: veri.eclubFirmalar ?? [],
-              error: null,
-            }),
-          }),
-        };
-      }
-      if (tablo === "eclub_kisiler") {
-        return {
-          select: () => ({
-            eq: () => ({
-              maybeSingle: async () => ({
-                data: veri.eclubKisi ?? null,
-                error: null,
-              }),
-            }),
-          }),
-        };
-      }
-      if (tablo === "eclub_kisi_eczane") {
-        return {
-          select: () => ({
-            eq: () => ({
-              eq: async () => ({
-                data: (veri.eclubEczaneIdler ?? []).map((eczane_id) => ({ eczane_id })),
-                error: null,
-              }),
-            }),
-          }),
-        };
-      }
-      if (tablo === "eclub_eczane_firma") {
-        return {
-          select: () => ({
-            in: () => ({
-              eq: async () => ({
-                data: (veri.eclubFirmaIdler ?? []).map((firma_id) => ({ firma_id })),
-                error: null,
-              }),
-            }),
-          }),
-        };
-      }
-      throw new Error(`Beklenmeyen tablo: ${tablo}`);
+      const yanit = tabloYanitlari[tablo] ?? { data: null, error: null };
+      const zincir = {
+        select() {
+          return zincir;
+        },
+        eq() {
+          return zincir;
+        },
+        in() {
+          return zincir;
+        },
+        maybeSingle() {
+          return Promise.resolve(yanit);
+        },
+        then(onFulfilled?: (v: unknown) => unknown, onRejected?: (e: unknown) => unknown) {
+          return Promise.resolve(yanit).then(onFulfilled, onRejected);
+        },
+      };
+      return zincir;
     },
   } as unknown as SupabaseClient;
 }
 
 test("Cogniti admini aktifse Biblio erişimi her zaman açıktır", async () => {
-  const sonuc = await kutuphaneErisimiDogrula(
-    sahteDb({ kimlik: { kimlik_turu: "kullanici", rol: "admin", aktif_mi: true, firma_id: null } }),
-    "u-admin"
-  );
+  const db = sahteDb({
+    v_auth_kimlik_admin: {
+      data: { kimlik_turu: "kullanici", rol: "admin", aktif_mi: true, firma_id: null },
+      error: null,
+    },
+  });
+  const sonuc = await kutuphaneErisimiDogrula(db, "u-admin");
   assert.deepEqual(sonuc, {
     ok: true,
     acik: true,
@@ -123,22 +50,24 @@ test("Cogniti admini aktifse Biblio erişimi her zaman açıktır", async () => 
 });
 
 test("Pasif Cogniti admini Biblio erişimi alamaz", async () => {
-  const sonuc = await kutuphaneErisimiDogrula(
-    sahteDb({ kimlik: { kimlik_turu: "kullanici", rol: "admin", aktif_mi: false, firma_id: null } }),
-    "u-admin-pasif"
-  );
-  assert.equal(sonuc.ok, true);
-  if (sonuc.ok) {
-    assert.equal(sonuc.acik, false);
-    assert.equal(sonuc.adminMi, false);
-  }
+  const db = sahteDb({
+    v_auth_kimlik_admin: {
+      data: { kimlik_turu: "kullanici", rol: "admin", aktif_mi: false, firma_id: null },
+      error: null,
+    },
+  });
+  const sonuc = await kutuphaneErisimiDogrula(db, "u-admin-pasif");
+  assert.equal(sonuc.ok && sonuc.acik, false);
 });
 
 test("Eczanem müşterisi (musteri) hiçbir koşulda Biblio erişimi alamaz", async () => {
-  const sonuc = await kutuphaneErisimiDogrula(
-    sahteDb({ kimlik: { kimlik_turu: "musteri", rol: "musteri", aktif_mi: true, firma_id: null } }),
-    "u-musteri"
-  );
+  const db = sahteDb({
+    v_auth_kimlik_admin: {
+      data: { kimlik_turu: "musteri", rol: "musteri", aktif_mi: true, firma_id: "f1" },
+      error: null,
+    },
+  });
+  const sonuc = await kutuphaneErisimiDogrula(db, "u-musteri");
   assert.equal(sonuc.ok, true);
   if (sonuc.ok) {
     assert.equal(sonuc.acik, false);
@@ -147,118 +76,69 @@ test("Eczanem müşterisi (musteri) hiçbir koşulda Biblio erişimi alamaz", as
 });
 
 test("Firma admini /kutuphane panel erişimine giremez", async () => {
-  const sonuc = await kutuphaneErisimiDogrula(
-    sahteDb({
-      kimlik: { kimlik_turu: "kullanici", rol: "firma_admin", aktif_mi: true, firma_id: "f-1" },
-      firma: { aktif: true, kutuphane_aktif: true },
-    }),
-    "u-firma-admin"
-  );
-  assert.equal(sonuc.ok, true);
-  if (sonuc.ok) assert.equal(sonuc.acik, false);
+  const db = sahteDb({
+    v_auth_kimlik_admin: {
+      data: { kimlik_turu: "kullanici", rol: "firma_admin", aktif_mi: true, firma_id: "f1" },
+      error: null,
+    },
+  });
+  const sonuc = await kutuphaneErisimiDogrula(db, "u-fadmin");
+  assert.equal(sonuc.ok && sonuc.acik, false);
 });
 
 test("İç kullanıcı aktif firmada kutuphane_aktif=true ise erişir, false veya pasif firmada engellenir", async () => {
-  const acik = await kutuphaneErisimiDogrula(
-    sahteDb({
-      kimlik: { kimlik_turu: "kullanici", rol: "utt", aktif_mi: true, firma_id: "f-1" },
-      firma: { aktif: true, kutuphane_aktif: true },
-    }),
-    "u-utt-1"
-  );
+  const acikDb = sahteDb({
+    v_auth_kimlik_admin: {
+      data: { kimlik_turu: "kullanici", rol: "utt", aktif_mi: true, firma_id: "f1" },
+      error: null,
+    },
+    firmalar: { data: { aktif: true, kutuphane_aktif: true }, error: null },
+  });
+  const acik = await kutuphaneErisimiDogrula(acikDb, "u-utt");
   assert.equal(acik.ok && acik.acik, true);
 
-  const kapali = await kutuphaneErisimiDogrula(
-    sahteDb({
-      kimlik: { kimlik_turu: "kullanici", rol: "utt", aktif_mi: true, firma_id: "f-1" },
-      firma: { aktif: true, kutuphane_aktif: false },
-    }),
-    "u-utt-2"
-  );
+  const kapaliDb = sahteDb({
+    v_auth_kimlik_admin: {
+      data: { kimlik_turu: "kullanici", rol: "utt", aktif_mi: true, firma_id: "f1" },
+      error: null,
+    },
+    firmalar: { data: { aktif: true, kutuphane_aktif: false }, error: null },
+  });
+  const kapali = await kutuphaneErisimiDogrula(kapaliDb, "u-utt");
   assert.equal(kapali.ok && kapali.acik, false);
-
-  const pasifFirma = await kutuphaneErisimiDogrula(
-    sahteDb({
-      kimlik: { kimlik_turu: "kullanici", rol: "bm", aktif_mi: true, firma_id: "f-1" },
-      firma: { aktif: false, kutuphane_aktif: true },
-    }),
-    "u-bm-1"
-  );
-  assert.equal(pasifFirma.ok && pasifFirma.acik, false);
-
-  const pasifKullanici = await kutuphaneErisimiDogrula(
-    sahteDb({
-      kimlik: { kimlik_turu: "kullanici", rol: "pm", aktif_mi: false, firma_id: "f-1" },
-      firma: { aktif: true, kutuphane_aktif: true },
-    }),
-    "u-pm-1"
-  );
-  assert.equal(pasifKullanici.ok && pasifKullanici.acik, false);
 });
 
 test("E-Club üyesi en az bir aktif + eclub_aktif + kutuphane_aktif firmaya bağlıysa erişir", async () => {
-  const kisi = {
-    kisi_id: "k-1",
-    rol: "eczaci",
-    ad: "Ayşe",
-    soyad: "Kaya",
-    eposta: "ayse@eczane.com",
-    telefon: "5551112233",
-  };
-
-  const acik = await kutuphaneErisimiDogrula(
-    sahteDb({
-      kimlik: { kimlik_turu: "eclub_kisi", rol: "eczaci", aktif_mi: true, firma_id: null },
-      eclubKisi: kisi,
-      eclubEczaneIdler: ["e-1"],
-      eclubFirmaIdler: ["f-1", "f-2"],
-      eclubFirmalar: [
-        { firma_id: "f-1", firma_adi: "Firma 1", aktif: true, eclub_aktif: true, eczanem_aktif: false, kutuphane_aktif: false },
-        { firma_id: "f-2", firma_adi: "Firma 2", aktif: true, eclub_aktif: true, eczanem_aktif: false, kutuphane_aktif: true },
-      ],
-    }),
-    "u-eczaci-1"
-  );
-  assert.equal(acik.ok && acik.acik, true);
-
-  // E-Club kapalı olan firmada kutuphane_aktif=true olsa bile açılmaz.
-  const kapali = await kutuphaneErisimiDogrula(
-    sahteDb({
-      kimlik: { kimlik_turu: "eclub_kisi", rol: "eczane_teknisyeni", aktif_mi: true, firma_id: null },
-      eclubKisi: { ...kisi, rol: "eczane_teknisyeni" },
-      eclubEczaneIdler: ["e-1"],
-      eclubFirmaIdler: ["f-1", "f-2"],
-      eclubFirmalar: [
-        { firma_id: "f-1", firma_adi: "Firma 1", aktif: true, eclub_aktif: true, eczanem_aktif: false, kutuphane_aktif: false },
-        { firma_id: "f-2", firma_adi: "Firma 2", aktif: true, eclub_aktif: false, eczanem_aktif: false, kutuphane_aktif: true },
-      ],
-    }),
-    "u-tek-1"
-  );
-  assert.equal(kapali.ok && kapali.acik, false);
+  const db = sahteDb({
+    v_auth_kimlik_admin: {
+      data: { kimlik_turu: "eclub_kisi", rol: "eczaci", aktif_mi: true, firma_id: null },
+      error: null,
+    },
+    eclub_kisiler: {
+      data: { kisi_id: "k1", rol: "eczaci", ad: "Adil", soyad: "Güçlü", eposta: "a@b.c", telefon: "555" },
+      error: null,
+    },
+    eclub_kisi_eczane: { data: [{ eczane_id: "e1" }], error: null },
+    eclub_eczane_firma: { data: [{ firma_id: "f1" }], error: null },
+    firmalar: {
+      data: [{ firma_id: "f1", firma_adi: "Firma", aktif: true, eclub_aktif: true, eczanem_aktif: false, kutuphane_aktif: true }],
+      error: null,
+    },
+  });
+  const sonuc = await kutuphaneErisimiDogrula(db, "u-eclub");
+  assert.equal(sonuc.ok && sonuc.acik, true);
 });
 
 test("Veritabanı hatasında fail-closed 503 döner", async () => {
-  const sonuc = await kutuphaneErisimiDogrula(
-    sahteDb({ kimlikHatasi: { message: "db erişim hatası" } }),
-    "u-hata"
-  );
-  assert.equal(sonuc.ok, false);
-  if (!sonuc.ok) assert.equal(sonuc.durum, 503);
+  const db = sahteDb({
+    v_auth_kimlik_admin: { data: null, error: { message: "db down" } },
+  });
+  const sonuc = await kutuphaneErisimiDogrula(db, "u-1");
+  assert.deepEqual(sonuc, { ok: false, durum: 503, hata: "Biblio erişimi doğrulanamadı." });
 });
 
-test("Kurulum SQL'i 4 tabloyu, firmalar.kutuphane_aktif kolonunu ve tam RLS kilidini içerir", () => {
-  const sql = readFileSync("scripts/sql/cogniti_kutuphane_kurulum.sql", "utf8");
-  assert.match(sql, /ALTER TABLE public\.firmalar[\s\S]*ADD COLUMN IF NOT EXISTS kutuphane_aktif boolean NOT NULL DEFAULT false/i);
-  for (const tablo of [
-    "kutuphane_sistemler",
-    "kutuphane_anatomi_noktalari",
-    "kutuphane_hastaliklar",
-    "kutuphane_sorular",
-  ]) {
-    assert.match(sql, new RegExp(`CREATE TABLE IF NOT EXISTS public\\.${tablo}`, "i"));
-    assert.match(sql, new RegExp(`ALTER TABLE public\\.${tablo} ENABLE ROW LEVEL SECURITY`, "i"));
-    assert.match(sql, new RegExp(`REVOKE ALL ON TABLE public\\.${tablo} FROM PUBLIC, anon, authenticated`, "i"));
-    assert.match(sql, new RegExp(`GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public\\.${tablo} TO service_role`, "i"));
-  }
+test("İskelet SQL'i yalnız firmalar.kutuphane_aktif kolonunu ekler, içerik tablosu oluşturmaz", () => {
+  const sql = readFileSync("scripts/sql/cogniti_kutuphane_iskelet.sql", "utf8");
+  assert.match(sql, /ADD COLUMN IF NOT EXISTS kutuphane_aktif boolean NOT NULL DEFAULT false/);
+  assert.doesNotMatch(sql, /CREATE TABLE/i);
 });

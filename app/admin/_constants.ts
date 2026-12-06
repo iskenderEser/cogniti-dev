@@ -132,7 +132,7 @@ export const MODUL_SEKMELERI: ModulSekme[] = [
   { id: "kutuphane", etiket: BIBLIO_AD, grup: "modul", firmaAdminGorur: false },
 ];
 
-export type GlobalBolumId = "uyelik-basvurulari" | "partnerler" | "hbstore" | "eclubstore" | "uretim" | "sistem" | "bannerlar" | "sosyal-linkler" | "veri-sil" | "kutuphane";
+export type GlobalBolumId = "uyelik-basvurulari" | "partnerler" | "hbstore" | "eclubstore" | "uretim" | "sistem" | "bannerlar" | "sosyal-linkler" | "veri-sil";
 
 export interface GlobalBolum {
   id: GlobalBolumId;
@@ -141,7 +141,6 @@ export interface GlobalBolum {
 }
 
 export const GLOBAL_BOLUMLER: GlobalBolum[] = [
-  { id: "kutuphane", etiket: BIBLIO_AD, firmaAdminGorur: false },
   { id:"bannerlar", etiket:"Cogniti Bannerları", firmaAdminGorur:false },
   { id: "sosyal-linkler", etiket: "Sosyal Medya ve Link Ekleme", firmaAdminGorur: false },
   { id: "hbstore", etiket: "FirmaStore Çek Yönetimi", firmaAdminGorur: false },

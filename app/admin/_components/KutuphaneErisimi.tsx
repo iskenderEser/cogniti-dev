@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { BookOpen, Power } from "lucide-react";
-import { BIBLIO_AD, BIBLIO_ALT_BASLIK } from "@/lib/kutuphane/marka";
+import { BIBLIO_AD } from "@/lib/kutuphane/marka";
 import styles from "../admin.module.css";
 import local from "./cclub-yonetimi.module.css";
 
@@ -43,7 +43,7 @@ export default function KutuphaneErisimi({ acik, onToggle }: Props) {
       <div className={styles.cardHeader}>
         <h2 id="admin-kutuphane-erisim-baslik">
           <BookOpen />
-          {BIBLIO_AD} — {BIBLIO_ALT_BASLIK}
+          {BIBLIO_AD}
         </h2>
         <span className={`${styles.status} ${acik ? styles.statusActive : ""}`}>
           {acik ? "Açık" : "Kapalı"}
@@ -52,7 +52,6 @@ export default function KutuphaneErisimi({ acik, onToggle }: Props) {
       <div className={styles.cardBody}>
         <div className={local.row}>
           <p className={local.description}>
-            Vücut sistemleri, temel hastalıklar ve temel tedavi seçenekleri başvuru kütüphanesi.
             Açıkken bu firmanın iç rolleri ve aktif bağlı E-Club üyeleri (eczacı ve eczane
             teknisyenleri) üst gezinme çubuğundaki {BIBLIO_AD} kulakçığını görür.
           </p>
